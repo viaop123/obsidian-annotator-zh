@@ -15,8 +15,8 @@ test('sidebar buttons and titles are translated', () => {
 test('sidebar translations fill named values', () => {
     assert.equal(sidebarText('Page Notes'), '页面笔记');
     assert.equal(
-        sidebarText('{pages} of {source}', { pages: '第 10–100 页', source: 'Book' }),
-        'Book 的第 10–100 页'
+        sidebarText('Page {page} of {source}', { page: 10, source: 'Book' }),
+        'Book 的第 10 页'
     );
     assert.equal(sidebarText('{count} unfinished drafts saved', { count: 1 }), '1 个未完成草稿已保存');
     assert.equal(
@@ -32,4 +32,17 @@ test('missing translations and template words fall back without loss', () => {
         'A note about {{title}} and a 2 field.'
     );
     assert.equal(sidebarText('{{title}}', { title: 'wrong' }), '{{title}}');
+});
+
+test('the host can ask for the English source text', () => {
+    const scope = /** @type {{ __annotatorTextLanguage?: string }} */ (globalThis);
+    scope.__annotatorTextLanguage = 'en';
+    try {
+        assert.equal(sidebarText('Save annotation'), 'Save annotation');
+        assert.equal(sidebarText('Page {page} of {source}', { page: 10, source: 'Book' }), 'Page 10 of Book');
+        assert.equal(sidebarText('Hide replies ({count})', { count: 2 }), 'Hide replies (2)');
+    } finally {
+        delete scope.__annotatorTextLanguage;
+    }
+    assert.equal(sidebarText('Save annotation'), '保存批注');
 });

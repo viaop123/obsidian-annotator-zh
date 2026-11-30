@@ -27,3 +27,19 @@ test('missing translations and template words fall back without loss', () => {
         'A note starts with {{title}} and uses a small field.'
     );
 });
+
+test('the host can ask for the English source text', () => {
+    const scope = /** @type {{ __annotatorTextLanguage?: string }} */ (globalThis);
+    scope.__annotatorTextLanguage = 'en';
+    try {
+        assert.equal(settingsText('Highlight colours'), 'Highlight colours');
+        assert.equal(settingsText('On this device, {size}.', { size: '1.2 MB' }), 'On this device, 1.2 MB.');
+        assert.equal(
+            settingsText('A note starts with {{title}} and uses a {size} field.', { title: 'wrong', size: 'small' }),
+            'A note starts with {{title}} and uses a small field.'
+        );
+    } finally {
+        delete scope.__annotatorTextLanguage;
+    }
+    assert.equal(settingsText('Highlight colours'), '高亮颜色');
+});

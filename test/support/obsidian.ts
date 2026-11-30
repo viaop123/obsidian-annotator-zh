@@ -1,5 +1,7 @@
 // Minimal host boundary for automated integration tests; never shipped.
 import {StateField} from '@codemirror/state';
+// The plugin's own text is Chinese; the host's tests read the English source they assert.
+(globalThis as { __annotatorTextLanguage?: string }).__annotatorTextLanguage = 'en';
 export const editorInfoField = StateField.define({create:()=>null,update:value=>value});
 export const editorLivePreviewField = StateField.define<boolean>({ create: () => true, update: value => value });
 export const Platform = {isMobile:false,isPhone:false,isTablet:false,isWin:false,isMacOS:false,isLinux:false,isDesktopApp:false};
