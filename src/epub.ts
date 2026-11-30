@@ -25,6 +25,7 @@ import { fixedPageFit, fixedSpreads, type FixedSpread, type PageViewport } from 
 import { applyPublisherStyles, publisherEnvironment, type PublisherStyles } from './publisher-styles';
 import type { ReaderPreferences, ReadingPosition } from './preferences';
 import { retitleHeader } from './note-title';
+import { readerText as rt } from './reader-i18n';
 interface EpubCallbacks extends ReaderCallbacks {
     preferences(): ReaderPreferences;
     progress(path: string): ReadingPosition | null;
@@ -140,7 +141,7 @@ export class EpubView extends FileView {
         const document = this.contentEl.ownerDocument,
             card = this.contentEl.createDiv({
                 cls: 'annotator-book-contents menu',
-                attr: { role: 'dialog', 'aria-label': 'Contents' }
+                attr: { role: 'dialog', 'aria-label': rt('Contents') }
             });
         const index = (path: string) => book.chapters.findIndex(chapter => chapter.path === path);
         // The publisher's contents where the book has them; its chapters in reading order where it does not.
@@ -172,7 +173,10 @@ export class EpubView extends FileView {
                 });
                 button.setAttribute(
                     'aria-label',
-                    `${entry.title}, ${count} ${count === 1 ? 'annotation' : 'annotations'}`
+                    rt(count === 1 ? '{title}, {count} annotation' : '{title}, {count} annotations', {
+                        title: entry.title,
+                        count
+                    })
                 );
             }
             if (chapter === here && !current) {
@@ -259,7 +263,7 @@ export class EpubView extends FileView {
         // there on it is a book like any other.
         const fictionBook = fictionBookName(file.path),
             kindleBook = kindleBookName(file.path);
-        this.statusEl = this.contentEl.createEl('p', { text: 'Opening book…' });
+        this.statusEl = this.contentEl.createEl('p', { text: rt('Opening book…') });
         try {
             const revision = fileRevision(file),
                 bytes = await this.app.vault.readBinary(file),
@@ -417,11 +421,11 @@ export class EpubView extends FileView {
     private buildToolbar(book: Publication) {
         const toolbar = this.contentEl.createDiv({
             cls: 'annotator-book-toolbar',
-            attr: { 'aria-label': 'Book reader controls' }
+            attr: { 'aria-label': rt('Book reader controls') }
         });
         const primary = toolbar.createDiv({
             cls: 'annotator-book-primary',
-            attr: { role: 'group', 'aria-label': 'Book navigation' }
+            attr: { role: 'group', 'aria-label': rt('Book navigation') }
         });
         const icon = (label: string, name: string, action: () => void, cls = '') => {
             const button = primary.createEl('button', {
@@ -432,7 +436,7 @@ export class EpubView extends FileView {
             button.onclick = action;
             return button;
         };
-        icon('Back', 'arrow-left', () => {
+        icon(rt('Back'), 'arrow-left', () => {
             void this.goBack();
         });
         // Chapter turns sit either side of the chapter's name, where a reader looks for them.
@@ -440,18 +444,18 @@ export class EpubView extends FileView {
             const next = this.shownChapter() + direction;
             if (next >= 0 && next < book.chapters.length) void this.showChapter(next);
         };
-        icon('Previous chapter', 'skip-back', () => turnChapter(-1), 'annotator-chapter-turn');
-        this.select = primary.createEl('select', { cls: 'dropdown', attr: { 'aria-label': 'Chapter' } });
+        icon(rt('Previous chapter'), 'skip-back', () => turnChapter(-1), 'annotator-chapter-turn');
+        this.select = primary.createEl('select', { cls: 'dropdown', attr: { 'aria-label': rt('Chapter') } });
         book.chapters.forEach((chapter, index) =>
             this.select.createEl('option', { value: String(index), text: chapter.title })
         );
         this.select.onchange = () => {
             void this.showChapter(Number(this.select.value));
         };
-        icon('Next chapter', 'skip-forward', () => turnChapter(1), 'annotator-chapter-turn');
+        icon(rt('Next chapter'), 'skip-forward', () => turnChapter(1), 'annotator-chapter-turn');
         // The book's contents as the publisher laid them out: nested, with the place being read marked and how many annotations each chapter holds.
         const contents = icon(
-            'Contents',
+            rt('Contents'),
             'list',
             () => {
                 if (this.closeContents) this.closeContents();
@@ -462,7 +466,7 @@ export class EpubView extends FileView {
         contents.setAttribute('aria-haspopup', 'dialog');
         contents.setAttribute('aria-expanded', 'false');
         icon(
-            'Previous page',
+            rt('Previous page'),
             'chevron-left',
             () => {
                 void this.turnPage(-1);
@@ -470,7 +474,7 @@ export class EpubView extends FileView {
             'annotator-page-turn'
         );
         icon(
-            'Next page',
+            rt('Next page'),
             'chevron-right',
             () => {
                 void this.turnPage(1);
@@ -484,10 +488,10 @@ export class EpubView extends FileView {
             field?.focus();
             field?.select();
         };
-        icon('Find in the book', 'search', openFind, 'annotator-reader-find');
+        icon(rt('Find in the book'), 'search', openFind, 'annotator-reader-find');
         // A picture of the book can be kept with a note, as an area of a PDF page can.
         this.figureAction = icon(
-            'Keep a picture with a note',
+            rt('Keep a picture with a note'),
             'image-plus',
             () => {
                 if (this.stopFigure) this.stopFigure();
@@ -510,14 +514,14 @@ export class EpubView extends FileView {
             }
         };
         const toggle = icon(
-            'Reading controls',
+            rt('Reading controls'),
             'a-large-small',
             () => setOpen(panel.hidden),
             'annotator-reader-appearance'
         );
         const panel = toolbar.createDiv({
             cls: 'annotator-book-options',
-            attr: { id: `annotator-reader-options-${uuid()}`, role: 'group', 'aria-label': 'Reading controls' }
+            attr: { id: `annotator-reader-options-${uuid()}`, role: 'group', 'aria-label': rt('Reading controls') }
         });
         panel.hidden = true;
         toggle.setAttribute('aria-controls', panel.id);
@@ -560,7 +564,7 @@ export class EpubView extends FileView {
             this.releasePanel = null;
         };
         const page = panel.createDiv({ cls: 'annotator-book-page' });
-        page.createEl('span', { text: 'Page colour', cls: 'annotator-book-label' });
+        page.createEl('span', { text: rt('Page colour'), cls: 'annotator-book-label' });
         this.themes = themeChooser(
             this.contentEl.ownerDocument,
             () => this.callbacks.preferences().theme,
@@ -571,10 +575,10 @@ export class EpubView extends FileView {
         page.appendChild(this.themes.el);
         const preferences = panel.createDiv({ cls: 'annotator-book-preferences' });
         const size = preferences.createEl('label');
-        size.createEl('span', { text: 'Text size' });
+        size.createEl('span', { text: rt('Text size') });
         this.font = size.createEl('input', {
             type: 'range',
-            attr: { min: '50', max: '200', step: '5', 'aria-label': 'Text size' }
+            attr: { min: '50', max: '200', step: '5', 'aria-label': rt('Text size') }
         });
         this.fontValue = size.createEl('span', { cls: 'annotator-book-value', attr: { 'aria-hidden': 'true' } });
         this.font.oninput = () => {
@@ -582,10 +586,10 @@ export class EpubView extends FileView {
             void this.callbacks.setPreferences({ ...this.callbacks.preferences(), fontSize: Number(this.font.value) });
         };
         const mode = preferences.createEl('label');
-        mode.createEl('span', { text: 'Layout' });
-        this.mode = mode.createEl('select', { attr: { 'aria-label': 'Layout' } });
-        this.mode.createEl('option', { value: 'scroll', text: 'Scroll' });
-        this.mode.createEl('option', { value: 'pagination', text: 'Pages' });
+        mode.createEl('span', { text: rt('Layout') });
+        this.mode = mode.createEl('select', { attr: { 'aria-label': rt('Layout') } });
+        this.mode.createEl('option', { value: 'scroll', text: rt('Scroll') });
+        this.mode.createEl('option', { value: 'pagination', text: rt('Pages') });
         this.mode.onchange = () => {
             void this.callbacks.setPreferences({
                 ...this.callbacks.preferences(),
@@ -614,34 +618,34 @@ export class EpubView extends FileView {
             return select;
         };
         this.typeControls = [];
-        this.typeface = choice('Typeface', 'Typeface', 'bookFont', [
-            ['publisher', 'As published'],
-            ['serif', 'Serif'],
-            ['sans', 'Sans-serif'],
-            ['notes', 'Same as notes']
+        this.typeface = choice(rt('Typeface'), rt('Typeface'), 'bookFont', [
+            ['publisher', rt('As published')],
+            ['serif', rt('Serif')],
+            ['sans', rt('Sans-serif')],
+            ['notes', rt('Same as notes')]
         ]);
-        this.leading = choice('Line spacing', 'Line spacing', 'lineSpacing', [
-            ['0', 'As published'],
-            ['135', 'Close'],
-            ['155', 'Normal'],
-            ['180', 'Open']
+        this.leading = choice(rt('Line spacing'), rt('Line spacing'), 'lineSpacing', [
+            ['0', rt('As published')],
+            ['135', rt('Close')],
+            ['155', rt('Normal')],
+            ['180', rt('Open')]
         ]);
-        this.measure = choice('Width', 'Width', 'measure', [
-            ['narrow', 'Narrow'],
-            ['normal', 'Normal'],
-            ['wide', 'Wide']
+        this.measure = choice(rt('Width'), rt('Width'), 'measure', [
+            ['narrow', rt('Narrow')],
+            ['normal', rt('Normal')],
+            ['wide', rt('Wide')]
         ]);
         const flush = preferences.createEl('label', { cls: 'annotator-book-type annotator-book-justify' });
-        flush.createEl('span', { text: 'Justify' });
-        this.justify = flush.createEl('input', { type: 'checkbox', attr: { 'aria-label': 'Justify paragraphs' } });
+        flush.createEl('span', { text: rt('Justify') });
+        this.justify = flush.createEl('input', { type: 'checkbox', attr: { 'aria-label': rt('Justify paragraphs') } });
         this.justify.onchange = () => {
             void this.callbacks.setPreferences({ ...this.callbacks.preferences(), justify: this.justify.checked });
         };
         this.typeControls.push(this.justify);
         const publisher = preferences.createEl('label');
         publisher.hidden = true;
-        publisher.createEl('span', { text: 'Publisher style' });
-        this.publisherStyleControl = publisher.createEl('select', { attr: { 'aria-label': 'Publisher style' } });
+        publisher.createEl('span', { text: rt('Publisher style') });
+        this.publisherStyleControl = publisher.createEl('select', { attr: { 'aria-label': rt('Publisher style') } });
         this.publisherStyleControl.onchange = () => {
             // Read before the place is measured: measuring may name the chapter in view again, and with it this control.
             const chosen = this.publisherStyleControl.value || null,
@@ -652,8 +656,8 @@ export class EpubView extends FileView {
         const findRow = panel.createDiv({ cls: 'annotator-book-find' });
         const search = findRow.createEl('input', {
             type: 'search',
-            placeholder: 'Find in the book',
-            attr: { 'aria-label': 'Words to find in the book' }
+            placeholder: rt('Find in the book'),
+            attr: { 'aria-label': rt('Words to find in the book') }
         });
         search.onkeydown = event => {
             if (event.key === 'Enter' && !event.isComposing) {
@@ -661,7 +665,7 @@ export class EpubView extends FileView {
                 this.find(search.value);
             }
         };
-        const find = findRow.createEl('button', { text: 'Find', attr: { type: 'button' } });
+        const find = findRow.createEl('button', { text: rt('Find'), attr: { type: 'button' } });
         find.onclick = () => this.find(search.value);
         // What was found, chapter by chapter, each a way to its place.
         this.findResults = panel.createDiv({ cls: 'annotator-book-find-results' });
@@ -1090,7 +1094,7 @@ export class EpubView extends FileView {
                 signature = JSON.stringify(titles);
             if (control.dataset.titles !== signature) {
                 control.empty();
-                control.createEl('option', { attr: { value: '' }, text: 'Publisher default' });
+                control.createEl('option', { attr: { value: '' }, text: rt('Publisher default') });
                 for (const title of titles) control.createEl('option', { value: title, text: title });
                 control.dataset.titles = signature;
             }
@@ -1104,8 +1108,10 @@ export class EpubView extends FileView {
         this.shownIndex = shown;
         this.shownNotes = view.notes;
         this.select.value = String(shown);
+        const omitted = view.omitted ? ` · ${rt('Active/unsupported book content omitted')}` : '',
+            styles = view.stylesOmitted ? ` · ${rt(STYLING_NOT_SHOWN)}` : '';
         this.statusEl.setText(
-            `${shown + 1} / ${this.book.chapters.length} · ${this.book.chapters[shown].title}${view.omitted ? ' · Active/unsupported book content omitted' : ''}${view.stylesOmitted ? ` · ${STYLING_NOT_SHOWN}` : ''}`
+            `${shown + 1} / ${this.book.chapters.length} · ${this.book.chapters[shown].title}${omitted}${styles}`
         );
     }
     /** The chapter last named in the header and the status line. */
@@ -1383,7 +1389,7 @@ export class EpubView extends FileView {
         this.chapter = index;
         this.select.value = String(index);
         this.body.empty();
-        this.statusEl.setText('Loading chapter…');
+        this.statusEl.setText(rt('Loading chapter…'));
         this.callbacks.changed();
         this.renderedMode = this.callbacks.preferences().readingMode;
         try {
@@ -1976,8 +1982,20 @@ export class EpubView extends FileView {
                 cls: 'annotator-book-find-count',
                 attr: { role: 'status' },
                 text: found.length
-                    ? `${found.length >= 200 ? 'The first 200' : found.length} ${found.length === 1 ? 'match' : 'matches'} in ${chapters} ${chapters === 1 ? 'chapter' : 'chapters'}`
-                    : 'No match in this book.'
+                    ? rt(
+                          chapters === 1
+                              ? found.length === 1
+                                  ? '{count} match in {chapters} chapter'
+                                  : '{count} matches in {chapters} chapter'
+                              : found.length === 1
+                                ? '{count} match in {chapters} chapters'
+                                : '{count} matches in {chapters} chapters',
+                          {
+                              count: found.length >= 200 ? rt('The first {max}', { max: 200 }) : found.length,
+                              chapters
+                          }
+                      )
+                    : rt('No match in this book.')
             });
             const items = list.createEl('ul');
             let last = -1;
@@ -1986,7 +2004,7 @@ export class EpubView extends FileView {
                     last = item.chapter;
                     items.createEl('li', {
                         cls: 'annotator-book-find-chapter',
-                        text: book.chapters[item.chapter]?.title || `Chapter ${item.chapter + 1}`
+                        text: book.chapters[item.chapter]?.title || rt('Chapter {number}', { number: item.chapter + 1 })
                     });
                 }
                 const row = items.createEl('li'),
@@ -2006,7 +2024,7 @@ export class EpubView extends FileView {
         const here = found.find(item => item.chapter === this.chapter);
         // Before the whole book has been read in, the chapter on screen can still be searched.
         if (here) this.revealMatch(text, here.nth);
-        else if (!found.length && !this.revealMatch(text, 0) && !list) new Notice('No match in this book.');
+        else if (!found.length && !this.revealMatch(text, 0) && !list) new Notice(rt('No match in this book.'));
     }
     identity(): SourceIdentity {
         if (!this.book || !this.projection) throw new Error('Wait for the chapter to load.');
@@ -2190,7 +2208,7 @@ export class EpubView extends FileView {
             file = this.file.path;
         const hint = this.contentEl.createDiv({ cls: 'annotator-area-hint annotator-figure-hint' });
         const words = hint.createEl('span', { attr: { role: 'status' } }),
-            cancel = hint.createEl('button', { text: 'Cancel', attr: { type: 'button' } });
+            cancel = hint.createEl('button', { text: rt('Cancel'), attr: { type: 'button' } });
         // The pictures on screen now: what a rendered element shows in the book, by chapter.
         const choices = () => {
             const found: { chapter: number; source: Element; shown: Element }[] = [];
@@ -2219,13 +2237,15 @@ export class EpubView extends FileView {
                     shown.setAttribute('role', 'button');
                     shown.setAttribute(
                         'aria-label',
-                        about ? `Keep this picture with a note: ${about}` : 'Keep this picture with a note'
+                        about
+                            ? rt('Keep this picture with a note: {about}', { about })
+                            : rt('Keep this picture with a note')
                     );
                     marked.add(shown);
                 }
             words.textContent = now.length
-                ? 'Choose a picture to keep with a note.'
-                : 'No pictures here. Go to one, or leave with Escape.';
+                ? rt('Choose a picture to keep with a note.')
+                : rt('No pictures here. Go to one, or leave with Escape.');
         };
         let busy = false;
         const pick = async (shown: Element) => {
@@ -2235,11 +2255,11 @@ export class EpubView extends FileView {
                 path = figurePath(resolver.sections[chapter].root, source),
                 src = resolver.pictureSource(chapter, source);
             if (!path || !src) {
-                new Notice('This picture has no place in the book that can be kept.');
+                new Notice(rt('This picture has no place in the book that can be kept.'));
                 return;
             }
             busy = true;
-            words.textContent = 'Keeping the picture…';
+            words.textContent = rt('Keeping the picture…');
             let image: FigureCapture['image'] = null;
             try {
                 const asset = await book.image(src);

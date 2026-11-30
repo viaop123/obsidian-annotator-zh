@@ -38,6 +38,7 @@ import {
     type Stroke as DrawnLine
 } from './drawing';
 import { INKS, INK_NAMES, DEFAULT_INK, inkOf, type Ink } from './ink';
+import { readerText as rt } from './reader-i18n';
 import type { PdfRef } from './pdf-write';
 import { bindMarkAction } from './mark-actions';
 import { decorateMark, noteGist } from './ink';
@@ -252,7 +253,7 @@ export class NativePdf {
                 }
             ).addAction;
             if (setPreferences && typeof addAction === 'function') {
-                const action = addAction.call(view, 'sun-moon', 'Page appearance', () => {
+                const action = addAction.call(view, 'sun-moon', rt('Page appearance'), () => {
                     if (this.closeAppearance) this.closeAppearance();
                     else
                         this.closeAppearance = openPageAppearance(action, preferences, setPreferences, () => {
@@ -262,14 +263,14 @@ export class NativePdf {
                 action.classList.add('annotator-appearance-action');
                 this.appearanceAction = action;
                 // Mark a region of the page: a figure, a table, an equation.
-                this.areaAction = addAction.call(view, 'scan', 'Mark an area', () => {
+                this.areaAction = addAction.call(view, 'scan', rt('Mark an area'), () => {
                     if (this.markingArea) this.stopArea?.();
                     else this.startArea();
                 });
                 this.areaAction.classList.add('annotator-area-action');
                 this.areaAction.setAttribute('aria-pressed', 'false');
                 // Draw on the page: underline, circle, point, write in the margin.
-                this.drawAction = addAction.call(view, 'pencil', 'Draw on the page', () => {
+                this.drawAction = addAction.call(view, 'pencil', rt('Draw on the page'), () => {
                     if (this.stopDrawing) this.stopDrawing();
                     else this.startDrawing();
                 });
@@ -278,7 +279,7 @@ export class NativePdf {
                 // Type on the page: words that stay where they are put. A phone has less room in the header and types in a
                 // sheet; there the command starts it.
                 if (!view.contentEl.ownerDocument.body.classList.contains('is-phone')) {
-                    this.textAction = addAction.call(view, 'type', 'Add text box', () => {
+                    this.textAction = addAction.call(view, 'type', rt('Add text box'), () => {
                         if (this.placingText) this.stopArea?.();
                         else this.startTextBox();
                     });
@@ -301,7 +302,7 @@ export class NativePdf {
             }
         ).addAction;
         if (typeof addBack === 'function') {
-            this.backAction = addBack.call(view, 'undo-2', 'Back to where the link was followed', () => {
+            this.backAction = addBack.call(view, 'undo-2', rt('Back to where the link was followed'), () => {
                 this.goBack();
             });
             this.backAction.classList.add('annotator-back-action');
@@ -357,7 +358,7 @@ export class NativePdf {
             this.backAction.hidden = !last;
             this.backAction.setAttribute(
                 'aria-label',
-                last ? `Back to page ${last.page}` : 'Back to where the link was followed'
+                last ? rt('Back to page {page}', { page: last.page }) : rt('Back to where the link was followed')
             );
         }
     }
@@ -1040,7 +1041,7 @@ export class NativePdf {
             typeof found === 'string'
                 ? found
                 : found
-                  ? `Page ${found.map(match => match.page).join('–')}`
+                  ? rt('Page {pages}', { pages: found.map(match => match.page).join('–') })
                   : 'Resolving quote…';
         // Found by its words in a file it was not made on: said, so that a highlight on the wrong document is not taken for granted.
         if (found && typeof found !== 'string') {
@@ -1388,7 +1389,7 @@ export class NativePdf {
     }
     section(annotation: Annotation) {
         const at = this.location(annotation);
-        return at ? { key: `page:${at[0]}`, label: `Page ${at[0]}` } : null;
+        return at ? { key: `page:${at[0]}`, label: rt('Page {page}', { page: at[0] }) } : null;
     }
     progress(annotation: Annotation): number | null {
         const at = this.location(annotation),
@@ -2272,7 +2273,7 @@ export class NativePdf {
         // The pencil at its corner opens it: erase strokes, add to it, give it another ink.
         const edit = layer.createEl('button', {
             cls: 'annotator-drawing-edit clickable-icon',
-            attr: { type: 'button', 'aria-label': 'Change this drawing', 'data-tooltip-position': 'top' }
+            attr: { type: 'button', 'aria-label': rt('Change this drawing'), 'data-tooltip-position': 'top' }
         });
         edit.style.left = `${(area.x + area.w) / 100}%`;
         edit.style.top = `${area.y / 100}%`;
@@ -2622,10 +2623,10 @@ export class NativePdf {
                 }
                 warned = false;
                 words.textContent = strokes.length
-                    ? 'Draw on the page.'
+                    ? rt('Draw on the page.')
                     : edit
-                      ? 'Nothing is left of the drawing. Draw, undo, or delete it.'
-                      : 'Nothing drawn yet.';
+                      ? rt('Nothing is left of the drawing. Draw, undo, or delete it.')
+                      : rt('Nothing drawn yet.');
                 refresh();
             }
         };
@@ -2639,17 +2640,20 @@ export class NativePdf {
         // The mode says what it is; its tools are the inks, three pens, undo, and the two ways out.
         const bar = root.createDiv({
             cls: 'annotator-area-hint annotator-draw-bar',
-            attr: { role: 'toolbar', 'aria-label': 'Drawing' }
+            attr: { role: 'toolbar', 'aria-label': rt('Drawing') }
         });
         const words = bar.createEl('span', { cls: 'annotator-draw-words' });
         words.setAttribute('role', 'status');
-        words.textContent = 'Draw on the page.';
-        const inks = bar.createDiv({ cls: 'annotator-draw-inks', attr: { role: 'radiogroup', 'aria-label': 'Ink' } }),
+        words.textContent = rt('Draw on the page.');
+        const inks = bar.createDiv({
+                cls: 'annotator-draw-inks',
+                attr: { role: 'radiogroup', 'aria-label': rt('Ink') }
+            }),
             inkButtons = new Map<Ink, HTMLElement>();
         for (const key of INKS) {
             const button = inks.createEl('button', {
                 cls: 'annotator-draw-ink',
-                attr: { type: 'button', role: 'radio', 'aria-label': INK_NAMES[key], 'data-annotator-ink': key }
+                attr: { type: 'button', role: 'radio', 'aria-label': rt(INK_NAMES[key]), 'data-annotator-ink': key }
             });
             // A drawing has one ink: choosing another while it is open for changes gives all of it that ink.
             button.onclick = () => {
@@ -2665,12 +2669,19 @@ export class NativePdf {
             };
             inkButtons.set(key, button);
         }
-        const pens = bar.createDiv({ cls: 'annotator-draw-pens', attr: { role: 'radiogroup', 'aria-label': 'Line' } }),
+        const pens = bar.createDiv({
+                cls: 'annotator-draw-pens',
+                attr: { role: 'radiogroup', 'aria-label': rt('Line') }
+            }),
             penButtons = new Map<number, HTMLElement>();
         PEN_SIZES.forEach((size, index) => {
             const button = pens.createEl('button', {
                 cls: 'annotator-draw-pen',
-                attr: { type: 'button', role: 'radio', 'aria-label': ['Fine line', 'Medium line', 'Bold line'][index] }
+                attr: {
+                    type: 'button',
+                    role: 'radio',
+                    'aria-label': rt(['Fine line', 'Medium line', 'Bold line'][index])
+                }
             });
             button.createEl('span', { attr: { 'aria-hidden': 'true' } }).style.height = `${[1.5, 3, 5.5][index]}px`;
             button.onclick = () => {
@@ -2683,17 +2694,17 @@ export class NativePdf {
             cls: 'annotator-draw-eraser',
             attr: { type: 'button', 'aria-pressed': 'false' }
         });
-        rubber.textContent = 'Eraser';
+        rubber.textContent = rt('Eraser');
         rubber.onclick = () => {
             eraser = !eraser;
             refresh();
         };
         const undo = bar.createEl('button', { cls: 'annotator-draw-undo', attr: { type: 'button' } });
-        undo.textContent = 'Undo';
+        undo.textContent = rt('Undo');
         const done = bar.createEl('button', { cls: 'mod-cta', attr: { type: 'button' } });
-        done.textContent = 'Done';
+        done.textContent = rt('Done');
         const cancel = bar.createEl('button', { attr: { type: 'button' } });
-        cancel.textContent = 'Cancel';
+        cancel.textContent = rt('Cancel');
         const refresh = () => {
             for (const [key, button] of inkButtons) {
                 const on = key === ink;
@@ -2707,9 +2718,10 @@ export class NativePdf {
             }
             (undo as HTMLButtonElement).disabled = !history.length;
             (done as HTMLButtonElement).disabled = edit ? !history.length : !strokes.length;
-            done.textContent = edit && !strokes.length && history.length ? 'Delete drawing' : 'Done';
-            done.classList.toggle('mod-warning', done.textContent !== 'Done');
-            done.classList.toggle('mod-cta', done.textContent === 'Done');
+            const deleting = !!edit && !strokes.length && history.length > 0;
+            done.textContent = deleting ? rt('Delete drawing') : rt('Done');
+            done.classList.toggle('mod-warning', deleting);
+            done.classList.toggle('mod-cta', !deleting);
             rubber.setAttribute('aria-pressed', String(eraser));
             rubber.classList.toggle('is-active', eraser);
             root.classList.toggle('annotator-erase-mode', eraser);
@@ -2729,7 +2741,11 @@ export class NativePdf {
             });
             if (edit) ink = past.ink;
             warned = false;
-            words.textContent = strokes.length ? (edit ? CHANGING : 'Draw on the page.') : 'Nothing drawn yet.';
+            words.textContent = strokes.length
+                ? edit
+                    ? rt(CHANGING)
+                    : rt('Draw on the page.')
+                : rt('Nothing drawn yet.');
             refresh();
         };
         const down = (event: PointerEvent) => {
@@ -2817,7 +2833,7 @@ export class NativePdf {
             remember();
             strokes.push(stroke);
             warned = false;
-            words.textContent = edit ? CHANGING : 'Draw on the page.';
+            words.textContent = edit ? rt(CHANGING) : rt('Draw on the page.');
             refresh();
         };
         const lost = (event: PointerEvent) => {
@@ -3006,7 +3022,7 @@ export class NativePdf {
                 draw(stroke);
             }
             this.editingDrawing = edit.annotation.id;
-            words.textContent = CHANGING;
+            words.textContent = rt(CHANGING);
             for (const shown of Array.from(root.querySelectorAll('.annotator-native-areas [data-annotation-id]')))
                 if ((shown as HTMLElement | SVGElement).dataset.annotationId === edit.annotation.id)
                     shown.classList.add('is-editing');
