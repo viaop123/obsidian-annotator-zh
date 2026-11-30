@@ -21,6 +21,7 @@ import { leadingImage, type PageArea } from './area';
 import { noteGist } from './ink';
 import { DEFAULT_SELECTION_KEYS, pressed, type SelectionKeys } from './selection-keys';
 import { retitleHeader } from './note-title';
+import { readerText as rt } from './reader-i18n';
 
 export const VIDEO_VIEW = 'annotator-native-video';
 export interface VideoCallbacks {
@@ -241,7 +242,7 @@ export class VideoView extends FileView {
             button.createEl('span', { cls: 'annotator-video-tool-label', text });
             return button;
         };
-        const raw = tool('Open Markdown', 'file-text', 'clickable-icon is-icon');
+        const raw = tool(rt('Open Markdown'), 'file-text', 'clickable-icon is-icon');
         raw.onclick = () => {
             this.callbacks.beforeMarkdown?.(file);
             void (
@@ -250,7 +251,7 @@ export class VideoView extends FileView {
                     : this.leaf.setViewState({ type: 'markdown', state: { file: file.path }, active: true })
             ).catch(error => this.message(error));
         };
-        const refresh = tool('Refresh annotations', 'refresh-cw', 'clickable-icon is-icon');
+        const refresh = tool(rt('Refresh annotations'), 'refresh-cw', 'clickable-icon is-icon');
         refresh.onclick = () => {
             void this.reload();
         };
@@ -258,7 +259,7 @@ export class VideoView extends FileView {
         // Every note, where it falls in the video: the way a page's highlights show along its margin.
         this.timeline = this.contentEl.createDiv({
             cls: 'annotator-video-timeline',
-            attr: { role: 'group', 'aria-label': 'Annotations along the video' }
+            attr: { role: 'group', 'aria-label': rt('Annotations along the video') }
         });
         this.playbackStatus = this.contentEl.createEl('p', {
             cls: 'annotator-video-playback',
@@ -285,15 +286,15 @@ export class VideoView extends FileView {
             ['Play', true],
             ['Pause', false]
         ] as const) {
-            const button = tool(text, playing ? 'play' : 'pause', 'clickable-icon is-icon');
+            const button = tool(rt(text), playing ? 'play' : 'pause', 'clickable-icon is-icon');
             button.onclick = () => {
                 void this.setPlaying(playing);
             };
         }
         // Speed: the label is the speed itself.
-        const speed = tool('Playback speed', 'gauge', 'clickable-icon annotator-video-speed');
+        const speed = tool(rt('Playback speed'), 'gauge', 'clickable-icon annotator-video-speed');
         this.rate = 1;
-        speed.setAttribute('aria-label', 'Playback speed, 1×');
+        speed.setAttribute('aria-label', rt('Playback speed, {rate}×', { rate: 1 }));
         speed.setAttribute('aria-haspopup', 'menu');
         const speedLabel = speed.querySelector<HTMLElement>('.annotator-video-tool-label');
         if (speedLabel) {
@@ -316,17 +317,17 @@ export class VideoView extends FileView {
                                 /* The player is gone. */
                             }
                             speedLabel?.setText(`${rate}×`);
-                            speed.setAttribute('aria-label', `Playback speed, ${rate}×`);
+                            speed.setAttribute('aria-label', rt('Playback speed, {rate}×', { rate }));
                         })
                 );
             menu.showAtMouseEvent(event);
         };
-        const capture = tool('Note at the current time', 'message-square-plus', 'annotator-video-note');
+        const capture = tool(rt('Note at the current time'), 'message-square-plus', 'annotator-video-note');
         capture.onclick = () => {
             void this.captureTime();
         };
         // A note that leads with the picture on screen: a slide, a diagram, a line of code.
-        const frame = tool('Note with this frame', 'camera', 'clickable-icon is-icon annotator-video-frame');
+        const frame = tool(rt('Note with this frame'), 'camera', 'clickable-icon is-icon annotator-video-frame');
         frame.onclick = () => {
             void this.frameNote(frame);
         };
@@ -380,7 +381,7 @@ export class VideoView extends FileView {
         this.noteLabel = capture.querySelector<HTMLElement>('.annotator-video-tool-label');
         if (this.noteLabel) {
             this.noteLabel.setAttribute('aria-hidden', 'true');
-            this.noteLabel.setText('Note');
+            this.noteLabel.setText(rt('Note'));
         }
         this.buildTranscript(file, epoch);
         // Where another device left this recording: gone to once, when the player first says where it is, if it is at the start.
@@ -425,8 +426,8 @@ export class VideoView extends FileView {
         const controls = this.panel.createDiv({ cls: 'annotator-video-controls' });
         const search = controls.createEl('input', {
             type: 'search',
-            placeholder: 'Search annotations',
-            attr: { 'aria-label': 'Search video annotations' }
+            placeholder: rt('Search annotations'),
+            attr: { 'aria-label': rt('Search video annotations') }
         });
         let composingSearch = false;
         const updateSearch = () => {
@@ -449,7 +450,7 @@ export class VideoView extends FileView {
             create.createEl('span', { cls: 'annotator-video-action-icon', attr: { 'aria-hidden': 'true' } }),
             'plus'
         );
-        create.createEl('span', { text: 'New annotation' });
+        create.createEl('span', { text: rt('New annotation') });
         this.createButton = create;
         create.disabled = true;
         create.onclick = () => this.begin();
@@ -473,35 +474,35 @@ export class VideoView extends FileView {
         this.cueAt = () => -1;
         const section = this.contentEl.createEl('section', {
             cls: 'annotator-video-transcript',
-            attr: { 'aria-label': 'Video transcript' }
+            attr: { 'aria-label': rt('Video transcript') }
         });
-        section.createEl('h3', { text: 'Transcript' });
+        section.createEl('h3', { text: rt('Transcript') });
         const controls = section.createDiv({ cls: 'annotator-transcript-controls' });
         const options = section.createEl('details', { cls: 'annotator-transcript-options' });
-        options.createEl('summary', { text: 'Transcript options' });
+        options.createEl('summary', { text: rt('Transcript options') });
         const setup = options.createDiv({ cls: 'annotator-transcript-controls' });
-        const languageLabel = setup.createEl('label', { text: 'Caption language ' });
+        const languageLabel = setup.createEl('label', { text: rt('Caption language') + ' ' });
         const language = languageLabel.createEl('input', {
             type: 'text',
-            attr: { 'aria-label': 'Transcript language', value: 'en' }
+            attr: { 'aria-label': rt('Transcript language'), value: 'en' }
         });
         language.value = 'en';
-        const load = controls.createEl('button', { text: 'Load captions' });
+        const load = controls.createEl('button', { text: rt('Load captions') });
         load.onclick = () => {
             void this.loadTranscript(file, epoch, language.value.trim(), true);
         };
-        const saved = setup.createEl('button', { text: 'Load saved transcript' });
+        const saved = setup.createEl('button', { text: rt('Load saved transcript') });
         saved.onclick = () => {
             void this.loadTranscript(file, epoch, language.value.trim(), false);
         };
-        const save = setup.createEl('button', { text: 'Save transcript' });
+        const save = setup.createEl('button', { text: rt('Save transcript') });
         save.onclick = () => {
             if (current()) void this.saveTranscript();
         };
-        const upload = setup.createEl('label', { text: 'Import VTT/SRT' });
+        const upload = setup.createEl('label', { text: rt('Import VTT/SRT') });
         const input = upload.createEl('input', {
             type: 'file',
-            attr: { accept: '.vtt,.srt', 'aria-label': 'Import VTT or SRT transcript' }
+            attr: { accept: '.vtt,.srt', 'aria-label': rt('Import VTT or SRT transcript') }
         });
         input.onchange = async () => {
             if (!this.transcriptCurrent(file, epoch, this.transcriptEpoch)) return;
@@ -523,7 +524,7 @@ export class VideoView extends FileView {
                 if (!this.transcriptCurrent(file, epoch, serial)) return;
                 this.showTranscript({
                     cues,
-                    source: path || source.name + ' (this session only)',
+                    source: path || rt('{name} (this session only)', { name: source.name }),
                     language: 'imported'
                 });
             } catch (error) {
@@ -534,7 +535,7 @@ export class VideoView extends FileView {
         };
         // With words of the transcript selected, a bar by the selection offers what a document's does: highlight them, or write a note about them. This button is the same note, for whoever reaches it by keyboard.
         const annotate = controls.createEl('button', {
-            text: 'Annotate selected transcript',
+            text: rt('Annotate selected transcript'),
             cls: 'annotator-transcript-annotate'
         });
         // Keep the document selection when a mouse/pen presses the action.
@@ -550,14 +551,16 @@ export class VideoView extends FileView {
         });
         this.transcriptOrigin = options.createEl('p', { cls: 'annotator-transcript-origin' });
         options.createEl('p', {
-            text: 'Select words in the transcript to highlight them or write a note about them (H and A do the same); the note stands at the time of the first passage selected. Arrow Up/Down or Home/End browse passages; Enter or Space goes to one.',
+            text: rt(
+                'Select words in the transcript to highlight them or write a note about them (H and A do the same); the note stands at the time of the first passage selected. Arrow Up/Down or Home/End browse passages; Enter or Space goes to one.'
+            ),
             cls: 'annotator-transcript-help'
         });
         const reading = section.createDiv({ cls: 'annotator-transcript-controls' });
         const search = reading.createEl('input', {
             type: 'search',
-            placeholder: 'Search transcript',
-            attr: { 'aria-label': 'Search transcript' }
+            placeholder: rt('Search transcript'),
+            attr: { 'aria-label': rt('Search transcript') }
         });
         let composingSearch = false;
         const updateSearch = () => {
@@ -576,20 +579,23 @@ export class VideoView extends FileView {
         search.oninput = event => {
             if (!composingSearch && !(event as InputEvent).isComposing) updateSearch();
         };
-        this.followControl = reading.createEl('button', { text: 'Follow playback', attr: { 'aria-pressed': 'false' } });
+        this.followControl = reading.createEl('button', {
+            text: rt('Follow playback'),
+            attr: { 'aria-pressed': 'false' }
+        });
         this.followControl.onclick = () => {
             if (!current()) return;
             this.setTranscriptFollowing(!this.following);
             if (this.following) this.revealCurrentCue();
         };
         this.transcriptPosition = section.createEl('p', {
-            text: 'Play the video to show its current passage.',
+            text: rt('Play the video to show its current passage.'),
             cls: 'annotator-transcript-position'
         });
         this.transcriptMatches = section.createEl('p', { attr: { role: 'status', 'aria-live': 'polite' } });
         this.transcriptBody = section.createDiv({
             cls: 'annotator-transcript-passages',
-            attr: { tabindex: '0', 'aria-label': 'Transcript passages' }
+            attr: { tabindex: '0', 'aria-label': rt('Transcript passages') }
         });
         // Manual browsing switches follow off; playback never moves the outer note.
         this.transcriptBody.onwheel = this.transcriptBody.ontouchstart = () => {
@@ -670,12 +676,12 @@ export class VideoView extends FileView {
             bar = document.createElement('div');
             bar.className = 'annotator-selection-actions annotator-transcript-actions';
             bar.setAttribute('role', 'toolbar');
-            bar.setAttribute('aria-label', 'Transcript selection');
+            bar.setAttribute('aria-label', rt('Transcript selection'));
             const button = (label: string, hint: string, icon: string, act: () => void) => {
                 const each = document.createElement('button');
                 each.type = 'button';
                 each.className = 'annotator-selection-note';
-                each.setAttribute('aria-label', `${label} (${hint})`);
+                each.setAttribute('aria-label', rt('{label} ({hint})', { label, hint }));
                 try {
                     setIcon(
                         each.createEl('span', { cls: 'annotator-video-action-icon', attr: { 'aria-hidden': 'true' } }),
@@ -693,10 +699,10 @@ export class VideoView extends FileView {
                 return each;
             };
             const keys = this.selectionKeys();
-            button('Highlight', keys.mark, 'highlighter', () => {
+            button(rt('Highlight'), keys.mark, 'highlighter', () => {
                 void this.highlightTranscript();
             });
-            button('Note', keys.note, 'message-square-plus', () => {
+            button(rt('Note'), keys.note, 'message-square-plus', () => {
                 void this.annotateTranscript();
             });
             document.body.appendChild(bar);
@@ -810,7 +816,9 @@ export class VideoView extends FileView {
     private async loadTranscript(file: TFile, epoch: number, language: string, remote: boolean) {
         if (!this.transcriptCurrent(file, epoch, this.transcriptEpoch)) return;
         const serial = ++this.transcriptEpoch;
-        this.transcriptStatus.setText(remote ? 'Loading captions…' : 'Load captions or import a VTT/SRT transcript.');
+        this.transcriptStatus.setText(
+            remote ? rt('Loading captions…') : rt('Load captions or import a VTT/SRT transcript.')
+        );
         try {
             if (remote && !/^[A-Za-z0-9-]{1,35}$/.test(language))
                 throw new Error('Enter a caption language code, for example en or sv.');
@@ -833,7 +841,7 @@ export class VideoView extends FileView {
             const path = await this.callbacks.importTranscript(file, text, 'vtt');
             if (this.transcriptCurrent(file, epoch, serial) && this.transcriptData === data) {
                 this.transcriptOrigin.setText(path);
-                this.transcriptStatus.setText('Transcript saved for offline reading: ' + path);
+                this.transcriptStatus.setText(rt('Transcript saved for offline reading: {path}', { path }));
             }
         } catch (error) {
             if (file && this.transcriptCurrent(file, epoch, serial) && this.transcriptData === data)
@@ -852,14 +860,16 @@ export class VideoView extends FileView {
         this.transcriptFocus = -1;
         this.transcriptBody.empty();
         this.transcriptOrigin.setText(data.source);
-        this.transcriptStatus.setText(`${data.cues.length} ${data.cues.length === 1 ? 'passage' : 'passages'}.`);
+        this.transcriptStatus.setText(
+            rt(data.cues.length === 1 ? '{count} passage.' : '{count} passages.', { count: data.cues.length })
+        );
         for (const [index, cue] of data.cues.entries()) {
             const row = this.transcriptBody.createDiv({ cls: 'annotator-transcript-passage' });
             this.transcriptRows.push(row);
             const time = row.createEl('button', {
                 text: clock(cue.start),
                 cls: 'annotator-transcript-time',
-                attr: { tabindex: '-1', 'aria-label': `Go to ${clock(cue.start)}` }
+                attr: { tabindex: '-1', 'aria-label': rt('Go to {time}', { time: clock(cue.start) }) }
             });
             time.onclick = () => {
                 if (current()) void this.goToTimestamp(cue.start);
@@ -1043,7 +1053,8 @@ export class VideoView extends FileView {
             this.renderTimeline();
             return;
         }
-        if (this.noteLabel) this.noteLabel.setText(seconds === null ? 'Note' : `Note at ${clock(seconds)}`);
+        if (this.noteLabel)
+            this.noteLabel.setText(seconds === null ? rt('Note') : rt('Note at {time}', { time: clock(seconds) }));
         if (this.clockLabel?.isConnected && seconds !== null) this.clockLabel.setText(clock(seconds));
         if (seconds !== null && seconds > this.timelineExtent) {
             this.renderTimeline();
@@ -1087,7 +1098,9 @@ export class VideoView extends FileView {
                 !!active && this.transcriptBody.contains(active)
             );
         }
-        this.transcriptMatches.setText(query ? `${matches} of ${this.transcriptRows.length} passages match.` : '');
+        this.transcriptMatches.setText(
+            query ? rt('{matches} of {total} passages match.', { matches, total: this.transcriptRows.length }) : ''
+        );
         this.transcriptMatches.hidden = !query;
     }
     private setTranscriptFollowing(value: boolean) {
@@ -1099,10 +1112,12 @@ export class VideoView extends FileView {
         if (index === this.activeCue) return;
         this.transcriptPosition.setText(
             index >= 0
-                ? `Current passage · ${this.transcriptData!.cues[index].start.toFixed(2)} seconds`
+                ? rt('Current passage · {seconds} seconds', {
+                      seconds: this.transcriptData!.cues[index].start.toFixed(2)
+                  })
                 : seconds === null
-                  ? 'Playback position unavailable.'
-                  : 'Between transcript passages.'
+                  ? rt('Playback position unavailable.')
+                  : rt('Between transcript passages.')
         );
         // The passage being said is marked on what can be focused in its row, where a screen reader says it.
         const previous = this.transcriptRows[this.activeCue];
@@ -1178,7 +1193,9 @@ export class VideoView extends FileView {
             this.renderCards();
             this.message(
                 inspected.safe
-                    ? `${inspected.blocks.length} ${inspected.blocks.length === 1 ? 'annotation' : 'annotations'}`
+                    ? rt(inspected.blocks.length === 1 ? '{count} annotation' : '{count} annotations', {
+                          count: inspected.blocks.length
+                      })
                     : 'Some timestamp blocks are malformed or ambiguous. Editing is disabled; open Markdown to inspect them.'
             );
             return true;
@@ -1251,7 +1268,7 @@ export class VideoView extends FileView {
                 this.file?.path === this.path &&
                 this.callbacks.target(this.file) === this.target
             )
-                this.playbackStatus.setText(playing ? 'Playback started.' : 'Playback paused.');
+                this.playbackStatus.setText(playing ? rt('Playback started.') : rt('Playback paused.'));
         } catch (error) {
             if (epoch === this.epoch && serial === this.playbackControlSerial && !this.stopped)
                 this.playbackStatus.setText(String(error));
@@ -1593,13 +1610,15 @@ export class VideoView extends FileView {
             return;
         }
         if (this.editorFocus?.session !== draft.session) this.editorFocus = null;
-        this.editor.createEl('h3', { text: draft.original ? 'Edit video annotation' : 'New video annotation' });
+        this.editor.createEl('h3', {
+            text: draft.original ? rt('Edit video annotation') : rt('New video annotation')
+        });
         let invalidatePreview = () => {};
         const field = (label: string, key: 'title' | 'time' | 'comment') => {
             // The control's name is the full label; what is shown beside it is short.
             const wrapper = this.editor.createEl('label', { cls: `annotator-video-field is-${key}` }),
                 caption = wrapper.createEl('span', {
-                    text: key === 'time' ? 'Time (s)' : key === 'comment' ? 'Note' : label
+                    text: key === 'time' ? rt('Time (s)') : key === 'comment' ? rt('Note') : label
                 });
             // The note is written in the host's own Live Preview editor where there is one: links, tags and formatting as in any note.
             if (key === 'comment' && !this.busy) {
@@ -1607,7 +1626,7 @@ export class VideoView extends FileView {
                 try {
                     rich = createCommentEditor(this.app, this.editor.ownerDocument, {
                         value: draft.comment,
-                        placeholder: 'Write a note. Markdown, [[links]] and #tags work.',
+                        placeholder: rt('Write a note. Markdown, [[links]] and #tags work.'),
                         label,
                         file: this.file as TFile | null,
                         handlers: {
@@ -1703,10 +1722,10 @@ export class VideoView extends FileView {
             }
             return input;
         };
-        field('Title', 'title');
-        field('Timestamp (seconds)', 'time');
-        field('Comment (Markdown)', 'comment');
-        const preview = this.editor.createEl('button', { text: 'Preview comment' });
+        field(rt('Title'), 'title');
+        field(rt('Timestamp (seconds)'), 'time');
+        field(rt('Comment (Markdown)'), 'comment');
+        const preview = this.editor.createEl('button', { text: rt('Preview comment') });
         preview.disabled = this.busy;
         const rendered = this.editor.createDiv({ cls: 'markdown-rendered annotator-video-comment-preview' });
         let previewComponent: Component | null = null;
@@ -1730,18 +1749,18 @@ export class VideoView extends FileView {
         if (!draft.original && this.composerSlot?.contains(this.editor)) {
             const pause = this.editor.createEl('label', { cls: 'annotator-video-pause' }),
                 box = pause.createEl('input', { type: 'checkbox' });
-            pause.createEl('span', { text: 'Pause while writing' });
+            pause.createEl('span', { text: rt('Pause while writing') });
             box.checked = this.pauseWhileWriting;
             box.onchange = () => {
                 this.pauseWhileWriting = box.checked;
             };
         }
-        const save = this.editor.createEl('button', { text: 'Save annotation' });
+        const save = this.editor.createEl('button', { text: rt('Save annotation') });
         save.disabled = this.busy;
         save.onclick = () => {
             void this.save();
         };
-        const cancel = this.editor.createEl('button', { text: 'Cancel' });
+        const cancel = this.editor.createEl('button', { text: rt('Cancel') });
         cancel.disabled = this.busy;
         cancel.onclick = () => this.cancelDraft();
     }
