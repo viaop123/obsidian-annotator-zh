@@ -452,20 +452,18 @@ export class AnnotationView extends ItemView {
         const pages = state?.pages;
         if (pages && file) {
             const source = this.sourceName(file),
-                said = !('range' in pages)
-                    ? sb('page {page}', { page: pages.uncovered })
+                headline = !('range' in pages)
+                    ? sb('Page {page} of {source}: in no annotation note', { page: pages.uncovered, source })
                     : pages.range.last === pages.range.first
-                      ? sb('page {page}', { page: pages.range.first })
+                      ? sb('Page {page} of {source}', { page: pages.range.first, source })
                       : pages.range.last === null
-                        ? sb('pages {first} to the end', { first: pages.range.first })
-                        : sb('pages {first}–{last}', { first: pages.range.first, last: pages.range.last });
-            title.createDiv({
-                cls: 'annotator-head-pages',
-                text:
-                    'range' in pages
-                        ? sb('{pages} of {source}', { pages: said, source })
-                        : sb('{pages} of {source}: in no annotation note', { pages: said, source })
-            });
+                        ? sb('Pages {first} to the end of {source}', { first: pages.range.first, source })
+                        : sb('Pages {first}–{last} of {source}', {
+                              first: pages.range.first,
+                              last: pages.range.last,
+                              source
+                          });
+            title.createDiv({ cls: 'annotator-head-pages', text: headline });
         }
         const tools = titleRow.createDiv({ cls: 'annotator-head-tools' });
         this.actionButton(
@@ -807,7 +805,10 @@ export class AnnotationView extends ItemView {
                 attr: { role: 'status' }
             });
             offer.createEl('span', {
-                text: sb('This PDF holds {count} annotations made in another program.', { count: foreign })
+                text:
+                    foreign === 1
+                        ? sb('This PDF holds an annotation made in another program.')
+                        : sb('This PDF holds {count} annotations made in another program.', { count: foreign })
             });
             const take = offer.createEl('button', {
                 text: sb(foreign === 1 ? 'Take it in' : 'Take them in'),
@@ -845,10 +846,15 @@ export class AnnotationView extends ItemView {
                     attr: { role: 'status' }
                 });
             damaged.createEl('p', {
-                text: sb(
-                    '{count} parts of the annotation note are damaged. The annotations that can be read are shown; nothing can be changed here until the note is repaired.',
-                    { count: problems.length }
-                )
+                text:
+                    problems.length === 1
+                        ? sb(
+                              'One part of the annotation note is damaged. The annotations that can be read are shown; nothing can be changed here until the note is repaired.'
+                          )
+                        : sb(
+                              '{count} parts of the annotation note are damaged. The annotations that can be read are shown; nothing can be changed here until the note is repaired.',
+                              { count: problems.length }
+                          )
             });
             const list = damaged.createEl('ul', { cls: 'annotator-damaged-list' });
             for (const item of problems.slice(0, 5)) {
@@ -912,7 +918,12 @@ export class AnnotationView extends ItemView {
         const pendingDrafts = plugin.recoverableDrafts.length;
         if (pendingDrafts) {
             const banner = this.contentEl.createDiv({ cls: 'annotator-notice' });
-            banner.createEl('span', { text: sb('{count} unfinished drafts saved', { count: pendingDrafts }) });
+            banner.createEl('span', {
+                text:
+                    pendingDrafts === 1
+                        ? sb('{count} unfinished draft saved', { count: pendingDrafts })
+                        : sb('{count} unfinished drafts saved', { count: pendingDrafts })
+            });
             const review = banner.createEl('button', { text: sb('Review'), cls: 'annotator-text-button' });
             review.dataset.annotatorFocus = JSON.stringify(['', 'Review drafts']);
             review.onclick = () => {
@@ -1277,7 +1288,7 @@ export class AnnotationView extends ItemView {
             if (!count || this.query) return;
             const expanded = !this.collapsedThreads.has(thread.id);
             const button = card.createEl('button', {
-                text: expanded ? sb('Hide {count} replies', { count }) : sb('Show {count} replies', { count }),
+                text: expanded ? sb('Hide replies ({count})', { count }) : sb('Show replies ({count})', { count }),
                 cls: 'annotator-text-button annotator-reply-toggle',
                 attr: { 'aria-expanded': String(expanded) }
             });
@@ -1951,7 +1962,10 @@ export class AnnotationView extends ItemView {
             const tally = list.createDiv({ cls: 'annotator-group annotator-result-count', attr: { role: 'status' } });
             tally.createEl('span', {
                 cls: 'annotator-group-label',
-                text: sb('{count} results in annotations and page notes', { count: visible.length })
+                text:
+                    visible.length === 1
+                        ? sb('{count} result in annotations and page notes', { count: visible.length })
+                        : sb('{count} results in annotations and page notes', { count: visible.length })
             });
             list.prepend(tally);
         }
@@ -2043,7 +2057,9 @@ export class AnnotationView extends ItemView {
                       total: ordered.length,
                       text: (quoteOf(row)?.exact || row.text || sb('annotation')).replace(/\s+/g, ' ').slice(0, 120)
                   })
-                : sb('{count} highlights', { count: ordered.length });
+                : ordered.length === 1
+                  ? sb('{count} highlight', { count: ordered.length })
+                  : sb('{count} highlights', { count: ordered.length });
         };
         const spine = parent.createDiv({
             cls: `annotator-spine${measured ? '' : ' is-ordinal'}`,
@@ -2051,13 +2067,18 @@ export class AnnotationView extends ItemView {
                 role: 'slider',
                 tabindex: '0',
                 'aria-orientation': 'horizontal',
-                'aria-label': sb('{count} highlights across the source', { count: placed.length }),
+                'aria-label':
+                    placed.length === 1
+                        ? sb('{count} highlight across the source', { count: placed.length })
+                        : sb('{count} highlights across the source', { count: placed.length }),
                 'aria-valuemin': '1',
                 'aria-valuemax': String(ordered.length),
                 'aria-valuenow': String(Math.max(0, selected) + 1),
                 'aria-valuetext':
                     selected < 0
-                        ? sb('{count} highlights; arrow keys step through them', { count: ordered.length })
+                        ? ordered.length === 1
+                            ? sb('{count} highlight; arrow keys step through them', { count: ordered.length })
+                            : sb('{count} highlights; arrow keys step through them', { count: ordered.length })
                         : words(selected)
             }
         });

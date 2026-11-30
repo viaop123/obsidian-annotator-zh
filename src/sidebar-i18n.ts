@@ -1,3 +1,5 @@
+import { fillPlaceholders, textLanguage } from './i18n-locale.ts';
+
 /**
  * Chinese text for the annotations sidebar.
  *
@@ -11,11 +13,10 @@ const SIDEBAR_ZH: Readonly<Record<string, string>> = {
     Annotations: '批注',
     'This video’s notes are on its page, under the transcript.': '此视频的笔记位于其页面中，在转录文字下方。',
     'Open {path}': '打开 {path}',
-    'page {page}': '第 {page} 页',
-    'pages {first} to the end': '第 {first} 页至末尾',
-    'pages {first}–{last}': '第 {first}–{last} 页',
-    '{pages} of {source}': '{source} 的{pages}',
-    '{pages} of {source}: in no annotation note': '{source} 的{pages}：不在任何标注笔记中',
+    'Page {page} of {source}': '{source} 的第 {page} 页',
+    'Pages {first} to the end of {source}': '{source} 的第 {first} 页至末尾',
+    'Pages {first}–{last} of {source}': '{source} 的第 {first}–{last} 页',
+    'Page {page} of {source}: in no annotation note': '{source} 的第 {page} 页：不在任何标注笔记中',
     'Hide highlights': '隐藏高亮',
     'Show highlights': '显示高亮',
     'New page note': '新建页面笔记',
@@ -53,6 +54,7 @@ const SIDEBAR_ZH: Readonly<Record<string, string>> = {
 
     // ── Notices ──────────────────────────────────────────────────────────
     'This PDF holds {count} annotations made in another program.': '这份 PDF 中有 {count} 条由其他程序创建的批注。',
+    'This PDF holds an annotation made in another program.': '这份 PDF 中有 1 条由其他程序创建的批注。',
     'Take it in': '收录',
     'Take them in': '全部收录',
     'Copies them into your annotation note as highlights, areas and drawings. The PDF file is not changed.':
@@ -60,6 +62,8 @@ const SIDEBAR_ZH: Readonly<Record<string, string>> = {
     'New note for pages…': '为页面范围新建笔记…',
     '{count} parts of the annotation note are damaged. The annotations that can be read are shown; nothing can be changed here until the note is repaired.':
         '{count} 处标注笔记内容已损坏。能读取的批注仍会显示；在笔记修复之前，此处无法进行任何修改。',
+    'One part of the annotation note is damaged. The annotations that can be read are shown; nothing can be changed here until the note is repaired.':
+        '标注笔记有 1 处内容已损坏。能读取的批注仍会显示；在笔记修复之前，此处无法进行任何修改。',
     'Line {line}': '第 {line} 行',
     '…and {count} more.': '……另有 {count} 处。',
     'Read the note again': '重新读取笔记',
@@ -68,6 +72,7 @@ const SIDEBAR_ZH: Readonly<Record<string, string>> = {
     Check: '检查',
     Dismiss: '忽略',
     '{count} unfinished drafts saved': '{count} 个未完成草稿已保存',
+    '{count} unfinished draft saved': '{count} 个未完成草稿已保存',
     Review: '查看',
 
     // ── Composer ─────────────────────────────────────────────────────────
@@ -99,8 +104,8 @@ const SIDEBAR_ZH: Readonly<Record<string, string>> = {
     Quote: '引用',
 
     // ── Cards and menus ──────────────────────────────────────────────────
-    'Hide {count} replies': '隐藏 {count} 条回复',
-    'Show {count} replies': '显示 {count} 条回复',
+    'Hide replies ({count})': '隐藏回复（{count}）',
+    'Show replies ({count})': '显示回复（{count}）',
     'Message not available.': '消息不可用。',
     'Unavailable annotation': '不可用的批注',
     'Go to passage': '前往段落',
@@ -153,11 +158,15 @@ const SIDEBAR_ZH: Readonly<Record<string, string>> = {
 
     // ── Results and overview strip ───────────────────────────────────────
     '{count} results in annotations and page notes': '批注和页面笔记中共 {count} 条结果',
+    '{count} result in annotations and page notes': '批注和页面笔记中共 {count} 条结果',
     '{count} highlights': '{count} 处高亮',
+    '{count} highlight': '{count} 处高亮',
     '{index} of {total}: {text}': '第 {index} 个，共 {total} 个：{text}',
     annotation: '批注',
     '{count} highlights across the source': '整个来源中共 {count} 处高亮',
+    '{count} highlight across the source': '整个来源中共 {count} 处高亮',
     '{count} highlights; arrow keys step through them': '共 {count} 处高亮；用方向键逐条浏览',
+    '{count} highlight; arrow keys step through them': '共 {count} 处高亮；用方向键逐条浏览',
 
     // ── Empty states ─────────────────────────────────────────────────────
     'No matching annotations.': '没有匹配的批注。',
@@ -198,12 +207,6 @@ const SIDEBAR_ZH: Readonly<Record<string, string>> = {
 
 /** Translate sidebar text, falling back to the English source when no translation exists. */
 export function sidebarText(source: string, values: Readonly<Record<string, string | number>> = {}): string {
-    const template = SIDEBAR_ZH[source] ?? source;
-    return template.replace(
-        /\{([A-Za-z][A-Za-z0-9]*)\}/g,
-        (placeholder, name: string, offset: number, whole: string) => {
-            if (whole[offset - 1] === '{' || whole[offset + placeholder.length] === '}') return placeholder;
-            return Object.prototype.hasOwnProperty.call(values, name) ? String(values[name]) : placeholder;
-        }
-    );
+    if (textLanguage() === 'en') return fillPlaceholders(source, values);
+    return fillPlaceholders(SIDEBAR_ZH[source] ?? source, values);
 }

@@ -1,3 +1,5 @@
+import { fillPlaceholders, textLanguage } from './i18n-locale.ts';
+
 /**
  * Chinese text for the plugin's settings tab.
  *
@@ -267,12 +269,6 @@ const TRANSLATIONS: Readonly<Record<string, string>> = { ...OTHER_ZH, ...SETTING
 
 /** Translate settings text, falling back to the English source when no translation exists. */
 export function settingsText(source: string, values: Readonly<Record<string, string | number>> = {}): string {
-    const template = TRANSLATIONS[source] ?? source;
-    return template.replace(
-        /\{([A-Za-z][A-Za-z0-9]*)\}/g,
-        (placeholder, name: string, offset: number, whole: string) => {
-            if (whole[offset - 1] === '{' || whole[offset + placeholder.length] === '}') return placeholder;
-            return Object.prototype.hasOwnProperty.call(values, name) ? String(values[name]) : placeholder;
-        }
-    );
+    if (textLanguage() === 'en') return fillPlaceholders(source, values);
+    return fillPlaceholders(TRANSLATIONS[source] ?? source, values);
 }
