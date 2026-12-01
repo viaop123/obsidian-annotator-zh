@@ -184,6 +184,7 @@ import {
     type TextSize
 } from './text-box';
 import { FloatingComposer, type Box } from './floating-composer';
+import { uiText as ut } from './ui-i18n';
 import {
     annotationMarkdown,
     summaryMarkdown,
@@ -5768,16 +5769,16 @@ export default class AnnotatorPlugin extends Plugin {
             session,
             note: this.editing ? this.noteHolding(file!, this.editing.annotation.id) : this.shownNote(file!),
             kind: typed
-                ? `Text box · page ${typed.area.page}`
+                ? ut('Text box · page {page}', { page: typed.area.page })
                 : region
-                  ? `Area · page ${region.page}`
+                  ? ut('Area · page {page}', { page: region.page })
                   : figure
-                    ? 'Picture'
+                    ? ut('Picture')
                     : editing
-                      ? 'Edit note'
-                      : 'New note',
+                      ? ut('Edit note')
+                      : ut('New note'),
             quote,
-            ...(typed ? { placeholder: 'Type the words for the page…' } : {}),
+            ...(typed ? { placeholder: ut('Type the words for the page…') } : {}),
             labels: this.inkLabels,
             paintsPassage: !editing && !box,
             state: () => ({
