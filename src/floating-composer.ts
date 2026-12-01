@@ -2,6 +2,7 @@ import { Scope, setIcon, type App, type TFile } from 'obsidian';
 import { createCommentEditor, type CommentEditor } from './rich-editor';
 import { INKS, inkLabel, type Ink, type InkLabels } from './ink';
 import type { MarkStyle } from './mark-style';
+import { uiText as rt } from './ui-i18n';
 
 /**
  * The note composer, on the page.
@@ -119,7 +120,7 @@ export class FloatingComposer {
         const state = model.state();
         const editor = createCommentEditor(model.app, model.document, {
             value: state.comment,
-            placeholder: model.placeholder || 'Write a note…',
+            placeholder: model.placeholder || rt('Write a note…'),
             label: 'Annotation comment (Markdown)',
             file: model.note,
             handlers: { change: value => model.setComment(value) }
@@ -143,11 +144,14 @@ export class FloatingComposer {
         kind.id = `annotator-floating-kind-${Date.now().toString(36)}`;
         const inks = head.createDiv({
             cls: 'annotator-editor-inks',
-            attr: { role: 'group', 'aria-label': 'Highlight colour' }
+            attr: { role: 'group', 'aria-label': rt('Highlight colour') }
         });
         for (const ink of INKS) {
             const label = inkLabel(ink, model.labels),
-                dot = inks.createEl('button', { cls: 'annotator-ink-swatch', attr: { 'aria-label': `Use ${label}` } });
+                dot = inks.createEl('button', {
+                    cls: 'annotator-ink-swatch',
+                    attr: { 'aria-label': rt('Use {colour}', { colour: rt(label) }) }
+                });
             dot.dataset.annotatorInk = ink;
             dot.onpointerdown = event => event.preventDefault();
             dot.onclick = () => {
@@ -158,7 +162,7 @@ export class FloatingComposer {
         }
         const close = head.createEl('button', {
             cls: 'clickable-icon annotator-floating-close',
-            attr: { 'aria-label': 'Close (keeps what you typed)' }
+            attr: { 'aria-label': rt('Close (keeps what you typed)') }
         });
         setIcon(close, 'x');
         close.onclick = () => model.dismiss();
@@ -170,7 +174,7 @@ export class FloatingComposer {
         setIcon(tagRow.createEl('span', { cls: 'annotator-tag-icon' }), 'hash');
         this.tags = tagRow.createEl('input', {
             type: 'text',
-            placeholder: 'Tags, separated by commas',
+            placeholder: rt('Tags, separated by commas'),
             attr: { 'aria-label': 'Annotation tags' }
         });
         this.tags.value = state.tags;
@@ -182,17 +186,19 @@ export class FloatingComposer {
         };
         this.suggestions = root.createDiv({
             cls: 'annotator-tag-suggestions',
-            attr: { role: 'group', 'aria-label': 'Suggested tags' }
+            attr: { role: 'group', 'aria-label': rt('Suggested tags') }
         });
         const actions = root.createDiv({ cls: 'annotator-native-actions' });
-        this.saveButton = actions.createEl('button', { text: 'Save', cls: 'mod-cta' });
+        this.saveButton = actions.createEl('button', { text: rt('Save'), cls: 'mod-cta' });
         this.saveButton.onclick = () => model.save();
-        const cancel = actions.createEl('button', { text: 'Cancel' });
+        const cancel = actions.createEl('button', { text: rt('Cancel') });
         cancel.onclick = () => model.dismiss();
         if (!model.mobile)
             actions.createEl('span', {
                 cls: 'annotator-editor-hint',
-                text: `${/Mac|iPhone|iPad/.test(document.defaultView?.navigator.platform || '') ? '⌘' : 'Ctrl'} ↵ to save · Esc to close`
+                text: rt('{key} ↵ to save · Esc to close', {
+                    key: /Mac|iPhone|iPad/.test(document.defaultView?.navigator.platform || '') ? '⌘' : 'Ctrl'
+                })
             });
         root.addEventListener('keydown', this.keys, true);
         const keymap = (

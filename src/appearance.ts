@@ -1,4 +1,5 @@
 import type { ReaderPreferences } from './preferences';
+import { uiText as rt } from './ui-i18n';
 
 /**
  * The colour of the page a document is read on, for PDFs and EPUBs alike.
@@ -26,22 +27,24 @@ export function themeChooser(
     const el = document.createElement('div');
     el.className = 'annotator-page-themes';
     el.setAttribute('role', 'radiogroup');
-    el.setAttribute('aria-label', 'Page colour');
+    el.setAttribute('aria-label', rt('Page colour'));
     const buttons = PAGE_THEMES.map(([theme, label, hint]) => {
+        const shown = rt(label),
+            said = rt(hint);
         const button = document.createElement('button');
         button.type = 'button';
         button.className = 'annotator-page-theme';
         button.dataset.pageTheme = theme;
         button.setAttribute('role', 'radio');
-        button.setAttribute('aria-label', `${label} page`);
-        button.setAttribute('aria-description', hint);
+        button.setAttribute('aria-label', rt('{label} page', { label: shown }));
+        button.setAttribute('aria-description', said);
         const swatch = document.createElement('span');
         swatch.className = 'annotator-page-swatch';
         swatch.setAttribute('aria-hidden', 'true');
         swatch.textContent = 'Aa';
         const name = document.createElement('span');
         name.className = 'annotator-page-theme-name';
-        name.textContent = label;
+        name.textContent = shown;
         button.append(swatch, name);
         button.onclick = () => {
             choose(theme);
@@ -89,10 +92,10 @@ export function openPageAppearance(
         card = document.createElement('div');
     card.className = 'menu annotator-appearance';
     card.setAttribute('role', 'dialog');
-    card.setAttribute('aria-label', 'Page appearance');
+    card.setAttribute('aria-label', rt('Page appearance'));
     const title = document.createElement('div');
     title.className = 'annotator-appearance-title';
-    title.textContent = 'Page colour';
+    title.textContent = rt('Page colour');
     card.appendChild(title);
     const chooser = themeChooser(
         document,
@@ -107,11 +110,11 @@ export function openPageAppearance(
     box.type = 'checkbox';
     box.checked = preferences().darkFigures === true;
     const words = document.createElement('span');
-    words.textContent = 'Darken pictures too';
+    words.textContent = rt('Darken pictures too');
     const hint = document.createElement('span');
     hint.className = 'annotator-appearance-hint';
     hint.id = `annotator-figures-${Math.random().toString(36).slice(2)}`;
-    hint.textContent = 'On a dark page: shows line drawings that vanish. Photographs look like negatives.';
+    hint.textContent = rt('On a dark page: shows line drawings that vanish. Photographs look like negatives.');
     box.setAttribute('aria-describedby', hint.id);
     row.append(box, words);
     card.append(row, hint);
