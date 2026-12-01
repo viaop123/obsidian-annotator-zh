@@ -185,6 +185,7 @@ import {
 } from './text-box';
 import { FloatingComposer, type Box } from './floating-composer';
 import { uiText as ut } from './ui-i18n';
+import { flowText as nt } from './flow-i18n';
 import {
     annotationMarkdown,
     summaryMarkdown,
@@ -923,7 +924,9 @@ export default class AnnotatorPlugin extends Plugin {
             this.registerObsidianProtocolHandler(OPEN_ACTION, params => this.receiveOpen(params));
         } catch {
             new Notice(
-                'Another plugin already answers "annotator-open" addresses, so Annotator cannot. The rest of Annotator works as usual.',
+                nt(
+                    'Another plugin already answers "annotator-open" addresses, so Annotator cannot. The rest of Annotator works as usual.'
+                ),
                 10000
             );
         }
@@ -970,7 +973,7 @@ export default class AnnotatorPlugin extends Plugin {
                 nativeDraftsRecovery: this.savedData.nativeDraftsRecovery || clone(this.savedData.nativeDrafts)
             };
             new Notice(
-                'Some saved drafts could not be loaded. Their original data is retained in plugin settings.',
+                nt('Some saved drafts could not be loaded. Their original data is retained in plugin settings.'),
                 10000
             );
         }
@@ -1354,7 +1357,7 @@ export default class AnnotatorPlugin extends Plugin {
         const video = (run: (view: VideoView) => unknown) => () => {
             const view = this.activeVideo;
             if (view) void Promise.resolve(run(view)).catch(error => this.fail(error));
-            else new Notice('Open a video note first.');
+            else new Notice(nt('Open a video note first.'));
         };
         this.addCommand({
             id: 'video-note-now',
@@ -1388,16 +1391,17 @@ export default class AnnotatorPlugin extends Plugin {
                 const view = this.lastSource,
                     host = view && this.bindings.get(view)?.host;
                 if (host instanceof NativePdf) {
-                    if (host.markingArea) new Notice('Drag over the part of the page to keep. Escape cancels.');
+                    if (host.markingArea) new Notice(nt('Drag over the part of the page to keep. Escape cancels.'));
                     else {
                         host.startArea();
-                        new Notice('Drag over the part of the page to keep. Escape cancels.');
+                        new Notice(nt('Drag over the part of the page to keep. Escape cancels.'));
                     }
                 }
                 // A book has no pages to drag over: there, a picture is what is kept.
                 else if (host instanceof EpubView || host instanceof LiveWebHost) {
                     if (!host.markingFigure) host.startFigure();
-                } else new Notice('Open a PDF to mark an area, or a book or a web page to keep one of its pictures.');
+                } else
+                    new Notice(nt('Open a PDF to mark an area, or a book or a web page to keep one of its pictures.'));
             }
         });
         this.addCommand({
@@ -1408,7 +1412,7 @@ export default class AnnotatorPlugin extends Plugin {
                     void this.openSidebar()
                         .then(() => this.newNote(this.currentFile!))
                         .catch(error => this.fail(error));
-                } else new Notice('Open a source to annotate first.');
+                } else new Notice(nt('Open a source to annotate first.'));
             }
         });
         // A page of one's own between two pages of a PDF, as a page note of the page being read: its marker sits at the
@@ -1432,7 +1436,7 @@ export default class AnnotatorPlugin extends Plugin {
             name: 'Copy all annotations as Markdown',
             callback: () => {
                 if (this.currentFile) void this.copySummary(this.currentFile).catch(error => this.fail(error));
-                else new Notice('Open a source with annotations first.');
+                else new Notice(nt('Open a source with annotations first.'));
             }
         });
         this.addCommand({
@@ -1452,7 +1456,7 @@ export default class AnnotatorPlugin extends Plugin {
                 const host: unknown = this.currentFile ? this.bindingFor(this.currentFile)?.host : undefined;
                 if (!(host instanceof NativePdf)) return false;
                 if (!checking) {
-                    if (host.drawingMode) new Notice('Draw on the page. Done keeps it; Escape leaves.');
+                    if (host.drawingMode) new Notice(nt('Draw on the page. Done keeps it; Escape leaves.'));
                     else host.startDrawing(this.lastInk);
                 }
                 return true;
@@ -1468,8 +1472,8 @@ export default class AnnotatorPlugin extends Plugin {
                     if (!host.placingText) host.startTextBox(this.lastTextSize);
                     new Notice(
                         Platform.isMobile
-                            ? 'Tap where the words go. Cancel leaves.'
-                            : 'Click where the words go, or drag to set the width. Escape leaves.'
+                            ? nt('Tap where the words go. Cancel leaves.')
+                            : nt('Click where the words go, or drag to set the width. Escape leaves.')
                     );
                 }
                 return true;
@@ -1482,7 +1486,7 @@ export default class AnnotatorPlugin extends Plugin {
                 const view = this.app.workspace.getMostRecentLeaf()?.view;
                 if (this.readingFullscreen || (view && (this.sourceKey(view) || view instanceof VideoView)))
                     this.toggleReadingFullscreen();
-                else new Notice('Open a PDF, book, page or video to read it full screen.');
+                else new Notice(nt('Open a PDF, book, page or video to read it full screen.'));
             }
         });
         this.register(() => this.toggleReadingFullscreen(false));
@@ -1553,7 +1557,7 @@ export default class AnnotatorPlugin extends Plugin {
             name: 'Export annotations to a summary note',
             callback: () => {
                 if (this.currentFile) void this.exportSummary(this.currentFile).catch(error => this.fail(error));
-                else new Notice('Open a source with annotations first.');
+                else new Notice(nt('Open a source with annotations first.'));
             }
         });
         this.addCommand({
@@ -1606,7 +1610,7 @@ export default class AnnotatorPlugin extends Plugin {
                     void this.openSidebar()
                         .then(() => this.editAnnotation(chosen.file, chosen.annotation))
                         .catch(error => this.fail(error));
-                } else if (!chosen) new Notice('Select an annotation first.');
+                } else if (!chosen) new Notice(nt('Select an annotation first.'));
             }
         });
         this.addCommand({
@@ -1616,7 +1620,7 @@ export default class AnnotatorPlugin extends Plugin {
                 const chosen = this.editing;
                 if (chosen)
                     void this.copyAnnotationLink(chosen.file, chosen.annotation).catch(error => this.fail(error));
-                else new Notice('Select an annotation first.');
+                else new Notice(nt('Select an annotation first.'));
             }
         });
         (this as unknown as { addRibbonIcon?(icon: string, title: string, run: () => void): unknown }).addRibbonIcon?.(
@@ -1951,7 +1955,13 @@ export default class AnnotatorPlugin extends Plugin {
                 const renamed = this.inPlaceKey(oldPath);
                 if (renamed)
                     new Notice(
-                        `This file was renamed outside the vault, and its annotation note still names it as ${this.inPlace.get(renamed)?.origin || externalPath(oldPath)}. To read it with its annotations again, point the note's annotation-target at ${externalPath(file.path)}.`,
+                        nt(
+                            "This file was renamed outside the vault, and its annotation note still names it as {original}. To read it with its annotations again, point the note's annotation-target at {path}.",
+                            {
+                                original: this.inPlace.get(renamed)?.origin || externalPath(oldPath),
+                                path: externalPath(file.path)
+                            }
+                        ),
                         15000
                     );
                 this.associations = Object.fromEntries(
@@ -2233,7 +2243,7 @@ export default class AnnotatorPlugin extends Plugin {
         const words = 'This file is outside your vault, so it is shown without annotations.',
             path = Platform.isMobile ? null : this.outsidePath(file);
         if (!path) {
-            new Notice(`${words} To annotate it, move or copy it into the vault.`, 12000);
+            new Notice(nt('{message} To annotate it, move or copy it into the vault.', { message: words }), 12000);
             return;
         }
         // A press is the reader's yes: a note is made that names the file, and the file is shown through it where it was.
@@ -2435,7 +2445,7 @@ export default class AnnotatorPlugin extends Plugin {
             ).addAction?.('image-plus', 'Keep a picture with a note', () => {
                 const host = this.bindings.get(view)?.host;
                 if (!(host instanceof LiveWebHost)) {
-                    new Notice('Open a web page first.');
+                    new Notice(nt('Open a web page first.'));
                     return;
                 }
                 if (host.markingFigure) host.leaveFigure();
@@ -3557,7 +3567,9 @@ export default class AnnotatorPlugin extends Plugin {
             }
             if (template === null)
                 new Notice(
-                    'The template for new annotation notes was not found; the note starts with its heading instead.',
+                    nt(
+                        'The template for new annotation notes was not found; the note starts with its heading instead.'
+                    ),
                     8000
                 );
         }
@@ -3568,7 +3580,9 @@ export default class AnnotatorPlugin extends Plugin {
             if ((await this.codec.readAll(text)).length) throw new Error('The template already holds annotations.');
         } catch {
             new Notice(
-                'The template for new annotation notes cannot be used as it is; the note starts with its heading instead.',
+                nt(
+                    'The template for new annotation notes cannot be used as it is; the note starts with its heading instead.'
+                ),
                 8000
             );
             text = newNoteText({ target, title, date, heading: this.display.noteHeading, ...given });
@@ -3584,12 +3598,12 @@ export default class AnnotatorPlugin extends Plugin {
         const host: unknown = key ? this.bindingFor(key)?.host : undefined,
             source = host instanceof NativePdf ? host.view.file : null;
         if (!key || !(host instanceof NativePdf) || !(source instanceof TFile) || !/^pdf$/i.test(source.extension)) {
-            new Notice('Open a PDF to make an annotation note for some of its pages.');
+            new Notice(nt('Open a PDF to make an annotation note for some of its pages.'));
             return;
         }
         const pdf = collectionSource(key);
         if (this.outsideVault(source) && !this.inPlaceKey(pdf)) {
-            new Notice('This file is outside your vault. Move or copy it into the vault to annotate it.');
+            new Notice(nt('This file is outside your vault. Move or copy it into the vault to annotate it.'));
             return;
         }
         let state = this.notes.get(pdf);
@@ -3677,7 +3691,13 @@ export default class AnnotatorPlugin extends Plugin {
         this.madeNotes.set(note, pdf);
         this.madeRanges.set(note, range);
         await this.loadNote(pdf);
-        new Notice(`${clean} made for ${describePages(range)} of ${this.sourceLabel(pdf, source)}.`);
+        new Notice(
+            nt('{name} made for {pages} of {source}.', {
+                name: clean,
+                pages: describePages(range),
+                source: this.sourceLabel(pdf, source)
+            })
+        );
         const at = host?.currentPage();
         if (host && (!at || !partForPage([{ range }], at))) host.showPage(range.first);
         this.refresh();
@@ -3689,7 +3709,7 @@ export default class AnnotatorPlugin extends Plugin {
         const key = view && this.sourceKey(view),
             host = key ? this.hostFor(key) : undefined;
         if (!host) {
-            new Notice('Open a PDF, a book, a saved reading copy or the core Web viewer first.');
+            new Notice(nt('Open a PDF, a book, a saved reading copy or the core Web viewer first.'));
             return;
         }
         try {
@@ -3713,7 +3733,7 @@ export default class AnnotatorPlugin extends Plugin {
             .filter(row => annotationQuote(row))
             .sort((a, b) => compareLocations(location(a), location(b)));
         if (!file || !rows.length) {
-            new Notice('No highlights in this source yet.');
+            new Notice(nt('No highlights in this source yet.'));
             return;
         }
         let at = rows.findIndex(row => row.id === this.editing?.annotation.id);
@@ -3801,7 +3821,7 @@ export default class AnnotatorPlugin extends Plugin {
             .replace(/\s+/g, ' ')
             .trim();
         if (!(host instanceof NativePdf) || text.length < 8) {
-            new Notice('Select a reference in a PDF first.');
+            new Notice(nt('Select a reference in a PDF first.'));
             return;
         }
         const view = await this.openCitations();
@@ -3992,7 +4012,7 @@ export default class AnnotatorPlugin extends Plugin {
         this.tagInput = '';
         this.editMode = false;
         this.refresh();
-        new Notice('Draft kept. Reopen it from “unfinished drafts”.');
+        new Notice(nt('Draft kept. Reopen it from “unfinished drafts”.'));
     }
     editAnnotation(file: string, annotation: Annotation) {
         // On a phone the note is written in a sheet over the page, so the drawer is not pulled open for it.
@@ -4380,8 +4400,11 @@ export default class AnnotatorPlugin extends Plugin {
             for (const [file, state] of this.notes) if (this.notesOf(state).includes(target)) await this.loadNote(file);
             new Notice(
                 added
-                    ? `${added} ${added === 1 ? 'heading' : 'headings'} added to ${target.basename}.`
-                    : `No annotation in ${target.basename} is without a heading.`
+                    ? nt(added === 1 ? '{count} heading added to {note}.' : '{count} headings added to {note}.', {
+                          count: added,
+                          note: target.basename
+                      })
+                    : nt('No annotation in {note} is without a heading.', { note: target.basename })
             );
         } finally {
             this.busy = false;
@@ -4400,7 +4423,9 @@ export default class AnnotatorPlugin extends Plugin {
             named = namedHeading(under);
         if (!named) {
             new Notice(
-                'No heading is set to move annotations under. Name one in Annotator\'s settings, in "Write new annotations under this heading" (for example "## Highlights"), then run this command again. Nothing was moved.',
+                nt(
+                    'No heading is set to move annotations under. Name one in Annotator\'s settings, in "Write new annotations under this heading" (for example "## Highlights"), then run this command again. Nothing was moved.'
+                ),
                 10000
             );
             return 0;
@@ -4430,7 +4455,9 @@ export default class AnnotatorPlugin extends Plugin {
             this.refresh();
         }
         if (!moved) {
-            new Notice(`Every annotation in ${target.basename} is under “${heading}” already.`);
+            new Notice(
+                nt('Every annotation in {note} is under “{heading}” already.', { note: target.basename, heading })
+            );
             return 0;
         }
         const document = this.app.workspace.containerEl.ownerDocument,
@@ -4463,7 +4490,7 @@ export default class AnnotatorPlugin extends Plugin {
                 return before;
             });
             for (const [file, state] of this.notes) if (this.notesOf(state).includes(note)) await this.loadNote(file);
-            new Notice(`The annotations of ${note.basename} are back where they were.`);
+            new Notice(nt('The annotations of {note} are back where they were.', { note: note.basename }));
         } finally {
             this.busy = false;
             this.refresh();
@@ -4596,7 +4623,7 @@ export default class AnnotatorPlugin extends Plugin {
     async saveArea(file: string, host: NativePdf, area: PageArea, image: Blob | null, words = '') {
         if (this.stopped || this.damaged(file)) return;
         if (this.busy) {
-            new Notice('Still saving the last change; mark the area again in a moment.');
+            new Notice(nt('Still saving the last change; mark the area again in a moment.'));
             return;
         }
         this.busy = true;
@@ -4619,7 +4646,7 @@ export default class AnnotatorPlugin extends Plugin {
                 await this.vaultWrite.createBinary(path, await image.arrayBuffer());
                 written = path;
                 picture = `![[${path}]]`;
-            } else new Notice('This page gave no picture to keep; the area is saved without one.');
+            } else new Notice(nt('This page gave no picture to keep; the area is saved without one.'));
             const annotation: Annotation = {
                 id,
                 text: picture,
@@ -4676,7 +4703,7 @@ export default class AnnotatorPlugin extends Plugin {
     async saveFigure(file: string, capture: FigureCapture | WebFigureCapture) {
         if (this.stopped || this.damaged(file)) return;
         if (this.busy) {
-            new Notice('Still saving the last change; choose the picture again in a moment.');
+            new Notice(nt('Still saving the last change; choose the picture again in a moment.'));
             return;
         }
         this.busy = true;
@@ -4723,8 +4750,8 @@ export default class AnnotatorPlugin extends Plugin {
             } else
                 new Notice(
                     'web' in capture
-                        ? 'This picture could not be taken from the page; its note is saved without it.'
-                        : 'This picture could not be read from the book; its note is saved without it.'
+                        ? nt('This picture could not be taken from the page; its note is saved without it.')
+                        : nt('This picture could not be read from the book; its note is saved without it.')
                 );
             const annotation: Annotation = {
                 id,
@@ -4789,7 +4816,7 @@ export default class AnnotatorPlugin extends Plugin {
         if (this.stopped || !before || this.damaged(file)) return;
         if (!drawing) {
             if (this.busy) {
-                new Notice('Still saving the last change; the drawing was not deleted.');
+                new Notice(nt('Still saving the last change; the drawing was not deleted.'));
                 return;
             }
             this.editing = { file, annotation };
@@ -4805,7 +4832,7 @@ export default class AnnotatorPlugin extends Plugin {
         const recolored = ink !== inkOf(annotation);
         if (region.value === hadRegion.value && strokes.value === hadStrokes.value && !recolored) return;
         if (this.busy) {
-            new Notice('Still saving the last change; the drawing was not changed. Try again in a moment.');
+            new Notice(nt('Still saving the last change; the drawing was not changed. Try again in a moment.'));
             return;
         }
         this.busy = true;
@@ -4851,13 +4878,13 @@ export default class AnnotatorPlugin extends Plugin {
     editDrawing(file: string, annotation: Annotation) {
         const host: unknown = this.bindingFor(file)?.host;
         if (host instanceof NativePdf && !host.editDrawing(annotation))
-            new Notice("Go to the drawing's page to change it.");
+            new Notice(nt("Go to the drawing's page to change it."));
     }
     /** Keep what was drawn on the pages: one annotation for each drawing, in its ink. Nothing opens; a drawing needs no words, and its note can be written from its card. */
     async saveDrawings(file: string, host: NativePdf, drawings: { drawing: Drawing; ink: Ink }[]) {
         if (this.stopped || !drawings.length || this.damaged(file)) return;
         if (this.busy) {
-            new Notice('Still saving the last change; the drawing was not kept. Draw it again in a moment.');
+            new Notice(nt('Still saving the last change; the drawing was not kept. Draw it again in a moment.'));
             return;
         }
         this.busy = true;
@@ -5151,7 +5178,7 @@ export default class AnnotatorPlugin extends Plugin {
             // A save the reader shows needs no notice: one in the corner said it again, and stayed there while the
             // pointer rested on it, as Obsidian keeps a notice under the pointer. A save finished while something else is
             // being written is said, in a notice of the usual length.
-            if (!opened) new Notice(editing ? 'Annotation updated.' : 'Annotation saved to Markdown.');
+            if (!opened) new Notice(editing ? nt('Annotation updated.') : nt('Annotation saved to Markdown.'));
         } catch (error) {
             this.preserveEdit();
             this.fail(error);
@@ -5312,7 +5339,7 @@ export default class AnnotatorPlugin extends Plugin {
         await view.navigator.clipboard.write([
             new view.ClipboardItem({ [type]: new Blob([bytes], { type }) }) as ClipboardItem
         ]);
-        new Notice('Picture copied.');
+        new Notice(nt('Picture copied.'));
     }
     /**
      * A picture of what an element shows, taken from the app's own window. This
@@ -5414,7 +5441,7 @@ export default class AnnotatorPlugin extends Plugin {
                     : await this.codec.recolor(restored, annotation.id, inkOf(annotation));
             });
             await this.loadNote(file);
-            new Notice('Annotation restored.');
+            new Notice(nt('Annotation restored.'));
         } finally {
             this.busy = false;
             this.refresh();
@@ -5444,8 +5471,13 @@ export default class AnnotatorPlugin extends Plugin {
             await this.loadNote(file);
             new Notice(
                 changed
-                    ? `Renamed “${from}” to “${next}” on ${changed} annotation${changed === 1 ? '' : 's'}.`
-                    : `No annotation here is tagged “${from}”.`
+                    ? nt(
+                          changed === 1
+                              ? 'Renamed “{from}” to “{next}” on {count} annotation.'
+                              : 'Renamed “{from}” to “{next}” on {count} annotations.',
+                          { from, next, count: changed }
+                      )
+                    : nt('No annotation here is tagged “{from}”.', { from })
             );
         } finally {
             this.busy = false;
@@ -5610,7 +5642,9 @@ export default class AnnotatorPlugin extends Plugin {
         await this.openSidebar();
         this.refresh();
         new Notice(
-            'Draft restored. Re-select a passage if its source context has changed; the comment and tags remain recoverable.',
+            nt(
+                'Draft restored. Re-select a passage if its source context has changed; the comment and tags remain recoverable.'
+            ),
             8000
         );
     }
@@ -5664,7 +5698,10 @@ export default class AnnotatorPlugin extends Plugin {
                 return result.source;
             });
             await this.loadNote(file);
-            new Notice(`Imported ${count} annotations. Original JSON retained in ${archive}`, 10000);
+            new Notice(
+                nt('Imported {count} annotations. Original JSON retained in {archive}', { count, archive }),
+                10000
+            );
         } finally {
             this.busy = false;
             this.refresh();
@@ -5678,7 +5715,7 @@ export default class AnnotatorPlugin extends Plugin {
         const path = `${note.path}.hypothesis-export-${uuid()}.json`;
         if (this.stopped) throw new Error('Plugin unloaded before export.');
         await this.vaultWrite.create(path, raw);
-        new Notice(`Exported Hypothesis JSON to ${path}`, 10000);
+        new Notice(nt('Exported Hypothesis JSON to {path}', { path }), 10000);
     }
     private viewDocument(file: string) {
         return this.hostFor(file)?.view.contentEl.ownerDocument;
@@ -5911,7 +5948,7 @@ export default class AnnotatorPlugin extends Plugin {
         await navigator.clipboard.writeText(
             this.annotationLink(file, annotation) || annotationReference(note.path, annotation.id)
         );
-        new Notice('Annotation link copied.');
+        new Notice(nt('Annotation link copied.'));
     }
     async copyText(text: string, message: string) {
         try {
@@ -5943,8 +5980,14 @@ export default class AnnotatorPlugin extends Plugin {
         const damaged = state?.parts?.find(part => part.problems?.length);
         new Notice(
             damaged
-                ? `The annotation note ${damaged.note.basename} has a damaged block (line ${damaged.problems![0].line}). Nothing was changed. Repair the note, then try again.`
-                : `The annotation note has a damaged block (line ${problems[0].line}). Nothing was changed. Repair the note, then try again.`,
+                ? nt(
+                      'The annotation note {note} has a damaged block (line {line}). Nothing was changed. Repair the note, then try again.',
+                      { note: damaged.note.basename, line: damaged.problems![0].line }
+                  )
+                : nt(
+                      'The annotation note has a damaged block (line {line}). Nothing was changed. Repair the note, then try again.',
+                      { line: problems[0].line }
+                  ),
             8000
         );
         return true;
@@ -6115,15 +6158,15 @@ export default class AnnotatorPlugin extends Plugin {
             !(source instanceof TFile) ||
             source.extension.toLowerCase() !== 'pdf'
         ) {
-            new Notice('Open a PDF to take in the annotations it holds.');
+            new Notice(nt('Open a PDF to take in the annotations it holds.'));
             return;
         }
         if (this.damaged(key)) return;
         if (this.busy) {
-            new Notice('Still saving the last change; try again in a moment.');
+            new Notice(nt('Still saving the last change; try again in a moment.'));
             return;
         }
-        const working = new Notice('Reading the annotations in the PDF…', 0);
+        const working = new Notice(nt('Reading the annotations in the PDF…'), 0);
         this.busy = true;
         const written: string[] = [];
         let added = 0,
@@ -6136,8 +6179,8 @@ export default class AnnotatorPlugin extends Plugin {
                 if (error instanceof PdfExportError) {
                     new Notice(
                         error.reason === 'encrypted'
-                            ? 'This PDF is encrypted; the annotations inside it cannot be read.'
-                            : `${error.message} Nothing was taken in.`,
+                            ? nt('This PDF is encrypted; the annotations inside it cannot be read.')
+                            : nt('{error} Nothing was taken in.', { error: error.message }),
                         10000
                     );
                     return;
@@ -6152,12 +6195,12 @@ export default class AnnotatorPlugin extends Plugin {
             if (!plan.rows.length) {
                 new Notice(
                     already
-                        ? `All ${already} of the PDF's annotations are in your notes already.`
+                        ? nt("All {count} of the PDF's annotations are in your notes already.", { count: already })
                         : left
-                          ? `None of the PDF's ${left} annotations could be placed.`
+                          ? nt("None of the PDF's {count} annotations could be placed.", { count: left })
                           : plan.ours
-                            ? 'The only annotations in this PDF are ones this reader exported.'
-                            : 'This PDF holds no annotations from other programs.',
+                            ? nt('The only annotations in this PDF are ones this reader exported.')
+                            : nt('This PDF holds no annotations from other programs.'),
                     8000
                 );
                 return;
@@ -6173,7 +6216,10 @@ export default class AnnotatorPlugin extends Plugin {
             const unheld = outside.filter(row => !row.annotation.references?.length).length;
             if (!groups.length) {
                 new Notice(
-                    `None of the PDF's ${unheld} annotations is on a page one of its annotation notes holds, so none was taken in.`,
+                    nt(
+                        "None of the PDF's {count} annotations is on a page one of its annotation notes holds, so none was taken in.",
+                        { count: unheld }
+                    ),
                     10000
                 );
                 return;
@@ -6222,7 +6268,25 @@ export default class AnnotatorPlugin extends Plugin {
             last = groups[0].rows[0].annotation.id;
             await this.loadNote(key);
             new Notice(
-                `${taken} ${taken === 1 ? 'annotation' : 'annotations'} taken in from the PDF.${already ? ` ${already} ${already === 1 ? 'was' : 'were'} here already.` : ''}${left ? ` ${left} could not be placed.` : ''}${unheld ? ` ${unheld} on pages none of its annotation notes holds ${unheld === 1 ? 'was' : 'were'} left out.` : ''} The PDF file is unchanged.`,
+                (taken === 1
+                    ? nt('{count} annotation taken in from the PDF.', { count: taken })
+                    : nt('{count} annotations taken in from the PDF.', { count: taken })) +
+                    (already
+                        ? already === 1
+                            ? nt(' {count} was here already.', { count: already })
+                            : nt(' {count} were here already.', { count: already })
+                        : '') +
+                    (left ? nt(' {count} could not be placed.', { count: left }) : '') +
+                    (unheld
+                        ? unheld === 1
+                            ? nt(' {count} on pages none of its annotation notes holds was left out.', {
+                                  count: unheld
+                              })
+                            : nt(' {count} on pages none of its annotation notes holds were left out.', {
+                                  count: unheld
+                              })
+                        : '') +
+                    nt(' The PDF file is unchanged.'),
                 10000
             );
         } catch (error) {
@@ -6257,12 +6321,12 @@ export default class AnnotatorPlugin extends Plugin {
         const host: unknown = key ? this.bindingFor(key)?.host : undefined,
             source = host instanceof NativePdf ? host.view.file : null;
         if (!key || !(host instanceof NativePdf) || !(source instanceof TFile)) {
-            new Notice('Open a PDF to take in the links to its passages.');
+            new Notice(nt('Open a PDF to take in the links to its passages.'));
             return;
         }
         if (this.damaged(key)) return;
         if (this.busy) {
-            new Notice('Still saving the last change; try again in a moment.');
+            new Notice(nt('Still saving the last change; try again in a moment.'));
             return;
         }
         // Every link in the vault's notes that names this file and a selection, or a rectangle, on one of its pages.
@@ -6297,12 +6361,12 @@ export default class AnnotatorPlugin extends Plugin {
             }
         }
         if (!found.size && !boxes.size) {
-            new Notice('No note links to a passage of this PDF.', 8000);
+            new Notice(nt('No note links to a passage of this PDF.'), 8000);
             return;
         }
         const linkedFrom = (notes: string[]) =>
             `Linked from ${notes.map(path => `[[${path.replace(/\.md$/i, '')}]]`).join(', ')}.`;
-        const working = new Notice('Reading the links to this PDF…', 0);
+        const working = new Notice(nt('Reading the links to this PDF…'), 0);
         this.busy = true;
         let added = 0,
             last = '';
@@ -6328,8 +6392,18 @@ export default class AnnotatorPlugin extends Plugin {
             if (!plan.rows.length && !regions.areas.length) {
                 new Notice(
                     already && !left
-                        ? `All ${already} linked ${already === 1 ? 'place is' : 'places are'} in your notes already.`
-                        : `None of the ${left} linked ${left === 1 ? 'place' : 'places'} could be placed: ${skipped[0]?.reason || ''}`,
+                        ? nt(
+                              already === 1
+                                  ? 'All {count} linked place is in your notes already.'
+                                  : 'All {count} linked places are in your notes already.',
+                              { count: already }
+                          )
+                        : nt(
+                              left === 1
+                                  ? 'None of the {count} linked place could be placed: {reason}'
+                                  : 'None of the {count} linked places could be placed: {reason}',
+                              { count: left, reason: skipped[0]?.reason || '' }
+                          ),
                     10000
                 );
                 return;
@@ -6367,7 +6441,12 @@ export default class AnnotatorPlugin extends Plugin {
                 { groups, outside } = await this.notesForNew(key, rows, row => storedPage(row.annotation));
             if (!groups.length) {
                 new Notice(
-                    `None of the ${outside.length} linked ${outside.length === 1 ? 'place is' : 'places are'} on a page one of this PDF's annotation notes holds, so none was taken in.`,
+                    nt(
+                        outside.length === 1
+                            ? "None of the {count} linked place is on a page one of this PDF's annotation notes holds, so none was taken in."
+                            : "None of the {count} linked places are on a page one of this PDF's annotation notes holds, so none was taken in.",
+                        { count: outside.length }
+                    ),
                     10000
                 );
                 return;
@@ -6420,7 +6499,7 @@ export default class AnnotatorPlugin extends Plugin {
                             : 'areas'
                 }`;
             new Notice(
-                `${said}.${already ? ` ${already} ${already === 1 ? 'was' : 'were'} here already.` : ''}${left ? ` ${left} could not be placed.` : ''}${outside.length ? ` ${outside.length} on pages none of this PDF's annotation notes holds ${outside.length === 1 ? 'was' : 'were'} left out.` : ''}`,
+                `${said}.${already ? (already === 1 ? nt(' {count} was here already.', { count: already }) : nt(' {count} were here already.', { count: already })) : ''}${left ? nt(' {count} could not be placed.', { count: left }) : ''}${outside.length ? (outside.length === 1 ? nt(" {count} on pages none of this PDF's annotation notes holds was left out.", { count: outside.length }) : nt(" {count} on pages none of this PDF's annotation notes holds were left out.", { count: outside.length })) : ''}`,
                 10000
             );
         } catch (error) {
@@ -6468,7 +6547,7 @@ export default class AnnotatorPlugin extends Plugin {
             const recent = this.app.workspace.getMostRecentLeaf()?.view;
             if (recent instanceof VideoView) {
                 new Notice(
-                    'Every match can be highlighted in PDFs and books. A video has no text to look through.',
+                    nt('Every match can be highlighted in PDFs and books. A video has no text to look through.'),
                     8000
                 );
                 return;
@@ -6479,15 +6558,17 @@ export default class AnnotatorPlugin extends Plugin {
         if (!key || !found) {
             new Notice(
                 key && this.bindingFor(key)
-                    ? 'Every match can be highlighted in PDFs and books; web pages are not looked through yet.'
-                    : 'Open a PDF or a book to highlight every match of a word or phrase.',
+                    ? nt('Every match can be highlighted in PDFs and books; web pages are not looked through yet.')
+                    : nt('Open a PDF or a book to highlight every match of a word or phrase.'),
                 8000
             );
             return;
         }
         if (this.sourceWithoutText(key)) {
             new Notice(
-                'This PDF has no text to look through: its pages are pictures (a scan). Mark an area or draw on it instead.',
+                nt(
+                    'This PDF has no text to look through: its pages are pictures (a scan). Mark an area or draw on it instead.'
+                ),
                 8000
             );
             return;
@@ -6544,28 +6625,31 @@ export default class AnnotatorPlugin extends Plugin {
         const found = this.matchSource(key),
             words = matchWords(request.query);
         if (!found) {
-            new Notice('Open a PDF or a book to highlight every match of a word or phrase.', 8000);
+            new Notice(nt('Open a PDF or a book to highlight every match of a word or phrase.'), 8000);
             return [];
         }
         if (!words) return [];
         if (this.damaged(key)) return [];
         if (this.busy) {
-            new Notice('Still saving the last change; try again in a moment.');
+            new Notice(nt('Still saving the last change; try again in a moment.'));
             return [];
         }
-        const working = new Notice(`Looking for “${words}”…`, 0);
+        const working = new Notice(nt('Looking for “{words}”…', { words }), 0);
         this.busy = true;
         let made: string[] = [];
         try {
             const places = await found.source.occurrences(words, request.options, MATCH_LIMIT);
             if (this.stopped) return [];
             if (!places) {
-                new Notice('The document’s text is still being read; try again in a moment.', 8000);
+                new Notice(nt('The document’s text is still being read; try again in a moment.'), 8000);
                 return [];
             }
             if (places.fresh.length > MATCH_LIMIT) {
                 new Notice(
-                    `“${words}” occurs in more than ${MATCH_LIMIT} places: too many to highlight in one step. Nothing was highlighted.`,
+                    nt(
+                        '“{words}” occurs in more than {limit} places: too many to highlight in one step. Nothing was highlighted.',
+                        { words, limit: MATCH_LIMIT }
+                    ),
                     10000
                 );
                 return [];
@@ -6573,8 +6657,8 @@ export default class AnnotatorPlugin extends Plugin {
             if (!places.fresh.length) {
                 new Notice(
                     places.already
-                        ? `Every match of “${words}” is highlighted already.`
-                        : `No match of “${words}” here.`,
+                        ? nt('Every match of “{words}” is highlighted already.', { words })
+                        : nt('No match of “{words}” here.', { words }),
                     8000
                 );
                 return [];
@@ -6583,7 +6667,10 @@ export default class AnnotatorPlugin extends Plugin {
             if (this.stopped) return [];
             if (!plan.rows.length) {
                 new Notice(
-                    `None of the ${places.fresh.length} matches of “${words}” could be anchored; nothing was highlighted.`,
+                    nt('None of the {count} matches of “{words}” could be anchored; nothing was highlighted.', {
+                        count: places.fresh.length,
+                        words
+                    }),
                     10000
                 );
                 return [];
@@ -6604,7 +6691,10 @@ export default class AnnotatorPlugin extends Plugin {
             const { groups, outside } = await this.notesForNew(key, rows, row => storedPage(row.annotation));
             if (!groups.length) {
                 new Notice(
-                    `None of the ${outside.length} matches of “${words}” is on a page one of this PDF's annotation notes holds; nothing was highlighted.`,
+                    nt(
+                        "None of the {count} matches of “{words}” is on a page one of this PDF's annotation notes holds; nothing was highlighted.",
+                        { count: outside.length, words }
+                    ),
                     10000
                 );
                 return [];
@@ -6744,7 +6834,14 @@ export default class AnnotatorPlugin extends Plugin {
             }
             await this.loadNote(key);
             new Notice(
-                `${removed} ${removed === 1 ? 'highlight' : 'highlights'} removed.${kept ? ` ${kept} ${kept === 1 ? 'was' : 'were'} changed since and ${kept === 1 ? 'was' : 'were'} kept.` : ''}`,
+                (removed === 1
+                    ? nt('{count} highlight removed.', { count: removed })
+                    : nt('{count} highlights removed.', { count: removed })) +
+                    (kept
+                        ? kept === 1
+                            ? nt(' {count} was changed since and was kept.', { count: kept })
+                            : nt(' {count} were changed since and were kept.', { count: kept })
+                        : ''),
                 8000
             );
         } finally {
@@ -6757,14 +6854,14 @@ export default class AnnotatorPlugin extends Plugin {
     async addPdfDetails(key: string | null = this.currentFile) {
         const host: unknown = key ? this.bindingFor(key)?.host : undefined;
         if (!key || !(host instanceof NativePdf)) {
-            new Notice('Open a PDF to add its details to its note.');
+            new Notice(nt('Open a PDF to add its details to its note.'));
             return;
         }
         if (this.damaged(key)) return;
         try {
             const details = await host.details();
             if (!Object.keys(details).length) {
-                new Notice('This PDF says nothing about itself: no title, author or date is recorded in it.', 8000);
+                new Notice(nt('This PDF says nothing about itself: no title, author or date is recorded in it.'), 8000);
                 return;
             }
             const note = await this.ensureNote(key, this.shownPage(key));
@@ -6774,8 +6871,8 @@ export default class AnnotatorPlugin extends Plugin {
             });
             new Notice(
                 added.length
-                    ? `Added to the note: ${added.join(', ')}.`
-                    : 'The note already has every detail this PDF records.',
+                    ? nt('Added to the note: {details}.', { details: added.join(', ') })
+                    : nt('The note already has every detail this PDF records.'),
                 8000
             );
         } catch (error) {
@@ -6854,16 +6951,18 @@ export default class AnnotatorPlugin extends Plugin {
         const host: unknown = key ? this.bindingFor(key)?.host : undefined,
             source = host instanceof NativePdf ? host.view.file : null;
         if (!(host instanceof NativePdf) || !(source instanceof TFile) || source.extension.toLowerCase() !== 'pdf') {
-            new Notice('Open a scanned PDF to recognise its text.');
+            new Notice(nt('Open a scanned PDF to recognise its text.'));
             return null;
         }
         if (this.scanRun) {
-            new Notice(`Text is being recognised in ${this.scanRun.file}. Stop that first.`);
+            new Notice(nt('Text is being recognised in {file}. Stop that first.', { file: this.scanRun.file }));
             return null;
         }
         if (!recogniserAvailable()) {
             new Notice(
-                'Text cannot be recognised on this device. A searchable copy made on another device can be read here.',
+                nt(
+                    'Text cannot be recognised on this device. A searchable copy made on another device can be read here.'
+                ),
                 10000
             );
             return null;
@@ -6893,11 +6992,11 @@ export default class AnnotatorPlugin extends Plugin {
             without = host.pagesWithoutText,
             little = host.pagesWithLittleText;
         if (!without || !little) {
-            new Notice('The PDF is still being read; try again in a moment.');
+            new Notice(nt('The PDF is still being read; try again in a moment.'));
             return;
         }
         if (!without.length && !little.length) {
-            new Notice('Every page of this PDF has text already, so there is nothing to recognise.');
+            new Notice(nt('Every page of this PDF has text already, so there is nothing to recognise.'));
             return;
         }
         // Pages its copy beside it has the words of already are not read again here.
@@ -6910,9 +7009,12 @@ export default class AnnotatorPlugin extends Plugin {
             new Notice(
                 createFragment(fragment => {
                     fragment.createDiv({
-                        text: `The copy, ${saved.path}, has the words of every scanned page already. To read them in another language, open it and use "Recognise text again in another language…".`
+                        text: nt(
+                            'The copy, {path}, has the words of every scanned page already. To read them in another language, open it and use "Recognise text again in another language…".',
+                            { path: saved.path }
+                        )
                     });
-                    const open = fragment.createEl('button', { text: 'Open the copy', attr: { type: 'button' } });
+                    const open = fragment.createEl('button', { text: nt('Open the copy'), attr: { type: 'button' } });
                     open.style.marginTop = '6px';
                     open.onclick = () =>
                         void this.app.workspace
@@ -6980,13 +7082,15 @@ export default class AnnotatorPlugin extends Plugin {
             throw error;
         }
         if (!read.size) {
-            new Notice('This PDF holds no recognised text to read again. Recognise its text first.');
+            new Notice(nt('This PDF holds no recognised text to read again. Recognise its text first.'));
             return;
         }
         const base = withoutRecognisedText(bytes);
         if (!base) {
             new Notice(
-                'This copy has been changed by another program since its text was recognised, so that text cannot be taken out of it again. Recognise the original PDF instead.',
+                nt(
+                    'This copy has been changed by another program since its text was recognised, so that text cannot be taken out of it again. Recognise the original PDF instead.'
+                ),
                 12000
             );
             return;
@@ -7108,11 +7212,16 @@ export default class AnnotatorPlugin extends Plugin {
             if (more.again) {
                 // The copy is changed only by a run that reached its end: a stopped one leaves it as it was.
                 if (outcome.stopped) {
-                    new Notice('Stopped. The copy is as it was.', 8000);
+                    new Notice(nt('Stopped. The copy is as it was.'), 8000);
                     return;
                 }
                 if (!outcome.pages.length) {
-                    new Notice(`No words were recognised in ${language.name}, so the copy is as it was.`, 10000);
+                    new Notice(
+                        nt('No words were recognised in {language}, so the copy is as it was.', {
+                            language: language.name
+                        }),
+                        10000
+                    );
                     return;
                 }
                 host.showRun('Writing the copy…', stop);
@@ -7151,7 +7260,10 @@ export default class AnnotatorPlugin extends Plugin {
         } catch (error) {
             if (over() && !(error instanceof ScanFileError)) return;
             if (error instanceof ScanFileError || error instanceof PdfExportError) {
-                new Notice(`${error.message}${error instanceof PdfExportError ? ' No copy was written.' : ''}`, 12000);
+                new Notice(
+                    `${error.message}${error instanceof PdfExportError ? nt(' No copy was written.') : ''}`,
+                    12000
+                );
                 return;
             }
             throw error;
@@ -7171,7 +7283,7 @@ export default class AnnotatorPlugin extends Plugin {
             area = areaOf(annotation);
         if (!open || !area) return;
         if (this.busy || this.damaged(key)) {
-            new Notice('Still saving the last change; try again in a moment.');
+            new Notice(nt('Still saving the last change; try again in a moment.'));
             return;
         }
         const { host } = open,
@@ -7199,7 +7311,7 @@ export default class AnnotatorPlugin extends Plugin {
             host.showRun('Reading the words in the area…', stop);
             const picture = await host.pagePicture(area.page, Platform.isMobile ? 2400 : 3600, area);
             if (!picture || over()) {
-                if (!over()) new Notice('The area could not be drawn to be read.', 8000);
+                if (!over()) new Notice(nt('The area could not be drawn to be read.'), 8000);
                 return;
             }
             const read = await recogniser.read(picture),
@@ -7218,7 +7330,7 @@ export default class AnnotatorPlugin extends Plugin {
             this.scanRun = null;
         }
         if (!words) {
-            new Notice('No words were recognised in this area.', 8000);
+            new Notice(nt('No words were recognised in this area.'), 8000);
             return;
         }
         await this.setAreaWords(key, annotation, words);
@@ -7306,7 +7418,7 @@ export default class AnnotatorPlugin extends Plugin {
         const made = searchablePdf(base, pages);
         if (this.stopped) return null;
         if (!made.written.length) {
-            new Notice(made.skipped[0]?.reason || 'No page could be written.', 10000);
+            new Notice(made.skipped[0]?.reason || nt('No page could be written.'), 10000);
             return null;
         }
         const buffer = made.bytes.buffer.slice(
@@ -7362,7 +7474,9 @@ export default class AnnotatorPlugin extends Plugin {
     private stillThere(made: TFile): TFile | null {
         const now = this.app.vault.getAbstractFileByPath(made.path);
         if (now instanceof TFile) return now;
-        new Notice(`${made.path} is not in the vault any more: it was moved to the trash or deleted.`);
+        new Notice(
+            nt('{path} is not in the vault any more: it was moved to the trash or deleted.', { path: made.path })
+        );
         return null;
     }
     /** Open, in a new tab, a file a notice says was made, if it is still there. */
@@ -7396,17 +7510,19 @@ export default class AnnotatorPlugin extends Plugin {
         const host: unknown = key ? this.bindingFor(key)?.host : undefined,
             source = host instanceof NativePdf ? host.view.file : null;
         if (!(host instanceof NativePdf) || !(source instanceof TFile) || source.extension.toLowerCase() !== 'pdf') {
-            new Notice('Open a PDF to export it with its annotations.');
+            new Notice(nt('Open a PDF to export it with its annotations.'));
             return;
         }
         // An exported PDF is kept beside its PDF, and one read where it is is outside the vault, never written beside.
         if (this.outsideVault(source)) return this.needsCopy(key!, EXPORT_NEEDS_COPY);
         if (this.busy) {
-            new Notice('Still saving the last change; export again in a moment.');
+            new Notice(nt('Still saving the last change; export again in a moment.'));
             return;
         }
         const working = new Notice(
-            drawn ? 'Drawing annotations into a copy of the PDF…' : 'Writing annotations into a copy of the PDF…',
+            drawn
+                ? nt('Drawing annotations into a copy of the PDF…')
+                : nt('Writing annotations into a copy of the PDF…'),
             0
         );
         try {
@@ -7416,8 +7532,11 @@ export default class AnnotatorPlugin extends Plugin {
             if (!plan.notes.length) {
                 new Notice(
                     plan.skipped.length
-                        ? `None of the ${plan.skipped.length} annotations could be placed in this PDF, so there is nothing to export.`
-                        : 'This PDF has no annotations to export.'
+                        ? nt(
+                              'None of the {count} annotations could be placed in this PDF, so there is nothing to export.',
+                              { count: plan.skipped.length }
+                          )
+                        : nt('This PDF has no annotations to export.')
                 );
                 return;
             }
@@ -7440,7 +7559,7 @@ export default class AnnotatorPlugin extends Plugin {
                 } else written = annotatePdf(original, plan.notes, plan.pages, replacing(taken));
             } catch (error) {
                 if (error instanceof PdfExportError) {
-                    new Notice(`${error.message} Nothing was exported.`, 10000);
+                    new Notice(nt('{error} Nothing was exported.', { error: error.message }), 10000);
                     return;
                 }
                 throw error;
@@ -7500,7 +7619,7 @@ export default class AnnotatorPlugin extends Plugin {
         if (this.stopped) throw new Error('Plugin unloaded before export.');
         const created = await this.vaultWrite.create(path, text);
         await this.openPlainNote(created, this.app.workspace.getLeaf('tab'));
-        new Notice(`Summary saved to ${path}`);
+        new Notice(nt('Summary saved to {path}', { path }));
     }
     /**
      * Write each annotation as its own note (with properties) into a new folder beside the
@@ -7525,7 +7644,7 @@ export default class AnnotatorPlugin extends Plugin {
         await this.vaultWrite.createFolder(folder);
         for (const item of exported.files) await this.vaultWrite.create(`${folder}/${item.name}`, item.content);
         const base = await this.vaultWrite.create(`${folder}/${exported.base.name}`, exported.base.content);
-        new Notice(`${exported.files.length} annotation notes written to ${folder}`, 8000);
+        new Notice(nt('{count} annotation notes written to {folder}', { count: exported.files.length, folder }), 8000);
         try {
             await this.app.workspace.getLeaf('tab').openFile(base);
         } catch {
@@ -7546,7 +7665,12 @@ export default class AnnotatorPlugin extends Plugin {
             );
             const alias = this.display.targetAlias;
             new Notice(
-                `${path} made. It lists every note that has an annotation-target${alias ? ` or a “${alias}” property` : ''}.`,
+                alias
+                    ? nt('{path} made. It lists every note that has an annotation-target or a “{alias}” property.', {
+                          path,
+                          alias
+                      })
+                    : nt('{path} made. It lists every note that has an annotation-target.', { path }),
                 8000
             );
         }
@@ -7862,8 +7986,11 @@ export default class AnnotatorPlugin extends Plugin {
         });
         new Notice(
             renamed
-                ? `The property is now “${renamed}”. Open the note again, or run “Switch between reader and Markdown note”.`
-                : 'Nothing to rename: the note has changed since.'
+                ? nt(
+                      'The property is now “{renamed}”. Open the note again, or run “Switch between reader and Markdown note”.',
+                      { renamed }
+                  )
+                : nt('Nothing to rename: the note has changed since.')
         );
     }
     private openMarkdownNote(note: TFile | null, explicit = false, destination?: WorkspaceLeaf) {
@@ -8204,7 +8331,7 @@ export default class AnnotatorPlugin extends Plugin {
         if (Date.now() - this.floodSaid < 60000) return;
         this.floodSaid = Date.now();
         new Notice(
-            'Too many files were asked for at once. Annotator takes the first twenty and leaves the rest.',
+            nt('Too many files were asked for at once. Annotator takes the first twenty and leaves the rest.'),
             10000
         );
     }
@@ -8224,7 +8351,9 @@ export default class AnnotatorPlugin extends Plugin {
                 else if (Date.now() - this.keylessSaid >= 60000) {
                     this.keylessSaid = Date.now();
                     new Notice(
-                        `${answer.refused} "Open with Annotator", installed from Annotator's settings, carries the key.`,
+                        nt('{refusal} "Open with Annotator", installed from Annotator\'s settings, carries the key.', {
+                            refusal: answer.refused
+                        }),
                         12000
                     );
                 }
@@ -8348,13 +8477,13 @@ export default class AnnotatorPlugin extends Plugin {
     private async openVaultFile(path: string) {
         const there = this.app.vault.getAbstractFileByPath(path);
         if (there && !(there instanceof TFile)) {
-            new Notice('The address names a folder, not a file. Nothing was opened.', 10000);
+            new Notice(nt('The address names a folder, not a file. Nothing was opened.'), 10000);
             return;
         }
         let file = this.vaultFileAt(path);
         if (!file) {
             const waiting = new Notice(
-                'Waiting for the file to appear in the vault… Click this message to stop waiting.',
+                nt('Waiting for the file to appear in the vault… Click this message to stop waiting.'),
                 0
             );
             const shown = (waiting as { noticeEl?: HTMLElement }).noticeEl,
@@ -8380,8 +8509,10 @@ export default class AnnotatorPlugin extends Plugin {
                 }
                 new Notice(
                     onDisk
-                        ? "The file is in the vault's folder, but Obsidian has not taken it in yet. Open it from the file list when it appears."
-                        : 'No such file appeared in the vault. Nothing was opened.',
+                        ? nt(
+                              "The file is in the vault's folder, but Obsidian has not taken it in yet. Open it from the file list when it appears."
+                          )
+                        : nt('No such file appeared in the vault. Nothing was opened.'),
                     12000
                 );
                 return;
@@ -8435,7 +8566,7 @@ export default class AnnotatorPlugin extends Plugin {
                     .setSection('title')
                     .onClick(() => {
                         // The share, and the pick, are the reader's: it opens at once.
-                        new Notice(`Opening ${host} in Annotator…`, 4000);
+                        new Notice(nt('Opening {host} in Annotator…', { host }), 4000);
                         void this.openAddress(url, routeOf(url), title).catch(error => this.fail(error));
                     })
             );
@@ -8700,7 +8831,7 @@ export default class AnnotatorPlugin extends Plugin {
             }
         }
         if ((await this.importSource(request.path)) === 'copied')
-            new Notice(`Copied “${noteTitle(request.path)}” into the vault.`, 6000);
+            new Notice(nt('Copied “{note}” into the vault.', { note: noteTitle(request.path) }), 6000);
     }
     /**
      * Brings a PDF or EPUB from outside the vault into it and shows it, once whoever calls has the reader's yes. Nothing
@@ -8843,7 +8974,9 @@ export default class AnnotatorPlugin extends Plugin {
             const now = await this.desktopFileSystem().stat(path);
             if (now.isFile() && now.size !== copy.stat.size)
                 new Notice(
-                    'This file has changed since it was copied into the vault. The copy is shown. "Refresh cached PDF or EPUB" in the command palette takes the new version in.',
+                    nt(
+                        'This file has changed since it was copied into the vault. The copy is shown. "Refresh cached PDF or EPUB" in the command palette takes the new version in.'
+                    ),
                     12000
                 );
         } catch {
@@ -8886,7 +9019,7 @@ export default class AnnotatorPlugin extends Plugin {
             // Nothing outside the vault is fetched or read on a note's say-so alone.
             await this.approveSource(url, kind, how);
             if (this.stopped) throw new Error('Plugin unloaded before downloading the source.');
-            new Notice(`Preparing ${remoteLabel(kind)} for reading…`);
+            new Notice(nt('Preparing {kind} for reading…', { kind: remoteLabel(kind) }));
             const bytes = from ? await this.readOutside(from, kind) : await this.sourceBytes(url, kind);
             validateRemote(bytes, kind);
             if (url.startsWith('file:'))
@@ -9074,7 +9207,7 @@ export default class AnnotatorPlugin extends Plugin {
         if (pending) return pending;
         const job = (async () => {
             if (this.stopped) throw new Error('Plugin unloaded before downloading the source.');
-            new Notice(`Downloading ${remoteLabel(kind)} for reading…`);
+            new Notice(nt('Downloading {kind} for reading…', { kind: remoteLabel(kind) }));
             const bytes = await this.sourceBytes(url, kind);
             validateRemote(bytes, kind);
             return this.keepDownload(url, kind, origin, bytes);
@@ -9179,7 +9312,7 @@ export default class AnnotatorPlugin extends Plugin {
             found = source ? this.inPlaceKey(source) : null,
             entry = found ? this.inPlace.get(found) : undefined;
         if (!found || !entry) {
-            new Notice('Open a source that is read where it is, outside the vault, first.');
+            new Notice(nt('Open a source that is read where it is, outside the vault, first.'));
             return;
         }
         if (this.editMode || this.draft || this.busy) throw new Error('Save or cancel the annotation draft first.');
@@ -9195,7 +9328,10 @@ export default class AnnotatorPlugin extends Plugin {
             if (leaves.length) for (const leaf of leaves) await this.openNoteTarget(note, undefined, false, leaf);
             else await this.openNoteTarget(note, undefined, 'tab');
         new Notice(
-            `Copied into the vault as ${file.path}. Its annotations are the same; the file outside the vault is no longer read for this note.`,
+            nt(
+                'Copied into the vault as {path}. Its annotations are the same; the file outside the vault is no longer read for this note.',
+                { path: file.path }
+            ),
             10000
         );
     }
@@ -9246,8 +9382,14 @@ export default class AnnotatorPlugin extends Plugin {
         this.keepPlaceDevice({ ...device, downloads });
         new Notice(
             removed || kept
-                ? `${removed} ${removed === 1 ? 'download' : 'downloads'} removed${kept ? `; ${kept} open in a tab kept` : ''}.`
-                : 'The download cache is empty.'
+                ? removed === 1
+                    ? kept
+                        ? nt('{removed} download removed; {kept} open in a tab kept.', { removed, kept })
+                        : nt('{removed} download removed.', { removed })
+                    : kept
+                      ? nt('{removed} downloads removed; {kept} open in a tab kept.', { removed, kept })
+                      : nt('{removed} downloads removed.', { removed })
+                : nt('The download cache is empty.')
         );
     }
     /** Says that an action needs the source in the vault, with the way to put a copy there. */
@@ -9285,7 +9427,14 @@ export default class AnnotatorPlugin extends Plugin {
                         other = records.filter(row => otherCopy(row, fingerprint)).length;
                     if (other)
                         new Notice(
-                            `${other === 1 ? 'One annotation' : `${other} annotations`} of this note ${other === 1 ? 'was' : 'were'} made on another version of this PDF: the file has changed since. Passages are found by their words and marked in the list; areas and drawings from the other version are not placed. Annotate a copy in the vault to keep one version fixed.`,
+                            other === 1
+                                ? nt(
+                                      'One annotation of this note was made on another version of this PDF: the file has changed since. Passages are found by their words and marked in the list; areas and drawings from the other version are not placed. Annotate a copy in the vault to keep one version fixed.'
+                                  )
+                                : nt(
+                                      '{count} annotations of this note were made on another version of this PDF: the file has changed since. Passages are found by their words and marked in the list; areas and drawings from the other version are not placed. Annotate a copy in the vault to keep one version fixed.',
+                                      { count: other }
+                                  ),
                             15000
                         );
                     return;
@@ -9301,13 +9450,13 @@ export default class AnnotatorPlugin extends Plugin {
     private async refreshInPlace(key: string, entry: InPlaceSource) {
         const previous = await this.readOutside(key, entry.kind),
             previousHash = await digest(previous);
-        new Notice(`Reading a new ${remoteLabel(entry.kind)} revision for review…`);
+        new Notice(nt('Reading a new {kind} revision for review…', { kind: remoteLabel(entry.kind) }));
         const bytes = await this.sourceBytes(entry.uri, entry.kind, true);
         if (this.stopped) throw new Error('Plugin unloaded before source review.');
         validateRemote(bytes, entry.kind);
         const sha256 = await digest(bytes);
         if (sha256 === previousHash) {
-            new Notice('Source bytes are unchanged.');
+            new Notice(nt('Source bytes are unchanged.'));
             return;
         }
         const snapshots: { path: string; sha256: string; records: Annotation[] }[] = [];
@@ -9364,7 +9513,7 @@ export default class AnnotatorPlugin extends Plugin {
             if (note && this.noteMatchesSource(note, next))
                 for (const leaf of leaves) await this.openNoteTarget(note, undefined, false, leaf);
             new Notice(
-                'Source revision selected. The earlier download stays in the cache, and the notes are unchanged.'
+                nt('Source revision selected. The earlier download stays in the cache, and the notes are unchanged.')
             );
         }).open();
     }
@@ -9715,7 +9864,7 @@ export default class AnnotatorPlugin extends Plugin {
             if ((await digest(bytes)) !== supplied.sha256)
                 throw new Error('That cached revision was modified. It was not selected.');
         } else {
-            new Notice(`Reading a new ${remoteLabel(kind)} revision for review…`);
+            new Notice(nt('Reading a new {kind} revision for review…', { kind: remoteLabel(kind) }));
             bytes = await this.sourceBytes(url, kind, true);
         }
         if (this.stopped) throw new Error('Plugin unloaded before source review.');
@@ -9876,7 +10025,7 @@ export default class AnnotatorPlugin extends Plugin {
             await this.app.workspace.getLeaf('tab').openFile(file);
             await this.openSidebar();
         }
-        new Notice('Source revision selected. Previous cached files and all annotation notes were retained.', 8000);
+        new Notice(nt('Source revision selected. Previous cached files and all annotation notes were retained.'), 8000);
     }
     private async offerRemoteRefresh() {
         // A source read where it is: a web address is downloaded again; a file on this computer is always read as it is.
@@ -9904,7 +10053,7 @@ export default class AnnotatorPlugin extends Plugin {
         try {
             const candidate = await this.prepareRemoteRevision(url);
             if (!candidate) {
-                new Notice('Source bytes are unchanged.');
+                new Notice(nt('Source bytes are unchanged.'));
                 return;
             }
             new RemoteRevisionModal(this.app, candidate, () => this.selectRemoteCandidate(candidate)).open();
@@ -9921,7 +10070,7 @@ export default class AnnotatorPlugin extends Plugin {
             const candidate = await this.prepareRemoteRevision(url, entry);
             if (candidate)
                 new RemoteRevisionModal(this.app, candidate, () => this.selectRemoteCandidate(candidate)).open();
-            else new Notice('This revision is already selected.');
+            else new Notice(nt('This revision is already selected.'));
         }).open();
     }
     private urlDialog(title: string, action: (url: string) => Promise<void>) {
@@ -9992,7 +10141,10 @@ export default class AnnotatorPlugin extends Plugin {
             wait++
         )
             await new Promise(resolve => setTimeout(resolve, 50));
-        new Notice(`A reading copy of ${html.name} was made beside it. The HTML file is unchanged.`, 8000);
+        new Notice(
+            nt('A reading copy of {name} was made beside it. The HTML file is unchanged.', { name: html.name }),
+            8000
+        );
         return file;
     }
     private async saveReadingCopy(rawUrl: string, html?: string) {
@@ -10032,7 +10184,7 @@ export default class AnnotatorPlugin extends Plugin {
         await this.app.workspace.getLeaf('tab').openFile(file);
         this.bindSources();
         await this.openSidebar();
-        new Notice('Offline Markdown reading copy saved.');
+        new Notice(nt('Offline Markdown reading copy saved.'));
     }
 }
 class UrlDialog extends Modal {
@@ -11117,7 +11269,7 @@ class DraftRecoveryModal extends Modal {
             copy.onclick = () => {
                 void navigator.clipboard
                     .writeText(session.comment)
-                    .then(() => new Notice('Draft comment copied.'))
+                    .then(() => new Notice(nt('Draft comment copied.')))
                     .catch(error => new Notice(noticeText(error)));
             };
             const remove = item.createEl('button', { text: 'Discard draft' });
