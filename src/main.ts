@@ -240,6 +240,7 @@ import { AnnotationView } from './sidebar';
 import { CitationsView, CITATIONS_VIEW } from './citations-view';
 import type { CiteLogic } from './pdf-citations';
 import { SelectionActions, type SelectionAction } from './selection-actions';
+import { selectionText as rt } from './selection-i18n';
 import {
     DEFAULT_SELECTION_KEYS,
     SELECTION_KEY_LABELS,
@@ -1330,7 +1331,7 @@ export default class AnnotatorPlugin extends Plugin {
             callback: () => {
                 if (this.selectionActions?.cycleStyle()) return;
                 this.setMarkStyle(nextStyle(this.lastStyle));
-                new Notice(`Mark style: ${STYLE_NAMES[this.lastStyle]}`);
+                new Notice(rt('Mark style: {style}', { style: rt(STYLE_NAMES[this.lastStyle]) }));
             }
         });
         this.addCommand({

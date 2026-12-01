@@ -2,6 +2,7 @@ import type { SourceCapture } from './source';
 import { DEFAULT_INK, INKS, inkAt, inkLabel, type Ink, type InkLabels } from './ink';
 import { DEFAULT_STYLE, STYLE_ACTIONS, STYLE_NAMES, nextStyle, styleIcon, type MarkStyle } from './mark-style';
 import { DEFAULT_SELECTION_KEYS, pressed, type SelectionKeys } from './selection-keys';
+import { selectionText as rt } from './selection-i18n';
 // Match the self-contained guest helper; the editing-island regressions cover both.
 function editingContext(target: EventTarget | null): boolean {
     const element =
@@ -108,7 +109,7 @@ export class SelectionActions {
         this.menu = menu;
         menu.className = 'annotator-selection-actions';
         menu.setAttribute('role', 'toolbar');
-        menu.setAttribute('aria-label', 'Annotation actions');
+        menu.setAttribute('aria-label', rt('Annotation actions'));
         if (!this.offered) {
             // One control for four styles: it shows the style in use, and a press takes the next. The swatches
             // beside it then show as that kind of mark, so it is plain what a press of one will make.
@@ -133,7 +134,7 @@ export class SelectionActions {
             // The remembered ink is *the* highlight action; the others are one-press alternatives.
             if (ink === current) button.classList.add('is-current');
             // With Shift, the mark's link is copied as well.
-            button.setAttribute('aria-description', 'Shift-click to mark it and copy its link.');
+            button.setAttribute('aria-description', rt('Shift-click to mark it and copy its link.'));
             button.onpointerdown = event => event.preventDefault();
             button.onclick = event => this.run(event.shiftKey ? 'highlight-link' : 'highlight', ink);
             swatches.appendChild(button);
@@ -141,7 +142,7 @@ export class SelectionActions {
         this.showStyle();
         const note = this.document.createElement('button');
         note.className = 'annotator-selection-note';
-        note.setAttribute('aria-label', `Annotate selection (${this.keys.note})`);
+        note.setAttribute('aria-label', rt('Annotate selection ({key})', { key: this.keys.note }));
         const icon = this.document.createElementNS(SVG, 'svg');
         icon.setAttribute('viewBox', '0 0 24 24');
         icon.setAttribute('aria-hidden', 'true');
@@ -151,7 +152,7 @@ export class SelectionActions {
             icon.appendChild(path);
         }
         const label = this.document.createElement('span');
-        label.textContent = 'Note';
+        label.textContent = rt('Note');
         note.append(icon, label);
         note.onpointerdown = event => event.preventDefault();
         note.onclick = () => this.run('annotate');
@@ -183,14 +184,24 @@ export class SelectionActions {
         menu.dataset.annotatorStyle = this.style;
         const cycle = menu.querySelector<HTMLElement>('.annotator-selection-style');
         if (cycle) {
-            cycle.setAttribute('aria-label', `Mark style: ${STYLE_NAMES[this.style]} (${this.keys.style})`);
+            cycle.setAttribute(
+                'aria-label',
+                rt('Mark style: {style} ({key})', {
+                    style: rt(STYLE_NAMES[this.style]),
+                    key: this.keys.style
+                })
+            );
             cycle.replaceChildren(styleIcon(this.document, this.style));
         }
         menu.querySelectorAll<HTMLElement>('.annotator-ink-swatch').forEach((button, index) => {
             const name = inkLabel(INKS[index], this.labels);
             button.setAttribute(
                 'aria-label',
-                `${STYLE_ACTIONS[this.style]} in ${name} (${INKS[index] === this.current ? this.keys.mark : index + 1})`
+                rt('{action} in {colour} ({key})', {
+                    action: rt(STYLE_ACTIONS[this.style]),
+                    colour: rt(name),
+                    key: INKS[index] === this.current ? this.keys.mark : index + 1
+                })
             );
         });
     }
@@ -206,7 +217,7 @@ export class SelectionActions {
         this.style = nextStyle(this.style);
         this.showStyle();
         const said = this.menu.querySelector('.annotator-selection-said');
-        if (said) said.textContent = STYLE_NAMES[this.style];
+        if (said) said.textContent = rt(STYLE_NAMES[this.style]);
         this.restyle(this.style);
     }
     private run(action: SelectionAction, ink?: Ink) {
